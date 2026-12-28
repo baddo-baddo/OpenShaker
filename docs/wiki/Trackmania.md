@@ -178,7 +178,7 @@ corner so hard that it rumbled near full strength all the time. You can switch i
 
 ## Tuning for power users
 
-- **Strength sliders.** Each effect goes from 0 to 200 %, where 100 % is the shipped level. Changes
+- **Strength sliders.** Each effect goes from 0 to 200 %, where 100 % is the calibrated level. Changes
   save themselves and belong to the Trackmania preset only. **Reset preset to calibrated** puts
   every effect back to 100 %. **Master** sets the overall level for all games.
 - **Learn from your own drive** (from a source checkout; see

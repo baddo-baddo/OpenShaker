@@ -643,7 +643,7 @@ class WindowTests(unittest.TestCase):
         self.assertFalse(app._update_busy)
         self.assertIn("ended without updating (exit code 2)", app.update_var.get())
         self.assertEqual(app.update_status(), "failed")
-        self.assertEqual(str(self.tray_item(app)), "Update to 1.0.2 failed - open OpenShaker")
+        self.assertEqual(str(self.tray_item(app)), "Update to 1.0.2 failed. Open OpenShaker")
         self.assertIn("update to 1.0.2 failed", (self.dir / "logs" / updater.LOG_NAME).read_text(encoding="utf-8"))
         self.process = FakeProcess()
         app.update_now()                                   # tries again
@@ -733,7 +733,7 @@ class WindowTests(unittest.TestCase):
         app = self.app(update_result=("failed", "1.0.2"))
         self.assertEqual(app.update_bar.winfo_manager(), "pack")
         self.assertIn("The update to 1.0.2 did not install", app.update_var.get())
-        self.assertEqual(str(self.tray_item(app)), "Update to 1.0.2 failed - open OpenShaker")
+        self.assertEqual(str(self.tray_item(app)), "Update to 1.0.2 failed. Open OpenShaker")
         self.assertIn("update to 1.0.2 failed; setup started", (self.dir / "logs" / updater.LOG_NAME).read_text(
             encoding="utf-8"))
         self.checked(app)
@@ -747,7 +747,7 @@ class WindowTests(unittest.TestCase):
     def test_an_update_that_stopped_partway_asks_for_the_installer_until_one_is_offered(self):
         app = self.app(update_result=("incomplete", "1.0.2"))
         self.assertIn("stopped partway", app.update_var.get())
-        self.assertEqual(str(self.tray_item(app)), "Update to 1.0.2 failed - open OpenShaker")
+        self.assertEqual(str(self.tray_item(app)), "Update to 1.0.2 failed. Open OpenShaker")
         self.assertEqual({name: button.instate(["!disabled"]) for name, button in app.update_buttons.items()},
                          {"skip": False, "news": True, "now": False})
         app.open_whats_new()

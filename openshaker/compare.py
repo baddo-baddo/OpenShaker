@@ -8,6 +8,7 @@ Writes compare.png + compare.json next to the profile and prints the scores.
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import json
 import math
@@ -38,13 +39,28 @@ class OfflineSource(Source):
 
     def feed(self, tele: Telemetry, seq: int) -> None:
         tele.seq = seq
+        tele.game = tele.game or tele.source     # the game that sent it, kept for the exact model
         tele.source = self.name
         with self._lock:
             self._latest = tele
+        for cb in self.taps:                 # every logged frame reaches the exact model, in order
+            cb(tele)
+
+
+def _replayed_game(path: Path) -> str:
+    """The game a replayed drive ("replay" rows, the *_hc folders) was played as: meta.json's plugin."""
+    try:
+        import json
+        from .exact import PLUGIN_GAMES
+        return PLUGIN_GAMES.get(str(json.loads((Path(path).parent / "meta.json").read_text(encoding="utf-8"))
+                                    .get("plugin") or ""), "")
+    except (OSError, ValueError, AttributeError):
+        return ""
 
 
 def load_frames(path: Path) -> list[Telemetry]:
     frames = []
+    replayed = _replayed_game(path)
     with path.open(newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             t = Telemetry(active=r["active"] == "1", engine_running=r["engine_running"] == "1",
@@ -61,6 +77,8 @@ def load_frames(path: Path) -> list[Telemetry]:
                           abs_active=r["abs_active"] == "1", tc_active=r["tc_active"] == "1")
             t.t = float(r["t"])
             t.source = r.get("source") or ""
+            if t.source == "replay":
+                t.game = replayed            # so the exact model knows which game's wiring to use
             # ACE's vibration hints drive road/slip/abs live (sources/ace.py sets has_vib_hints); keep them offline
             if t.source in VIB_HINT_SOURCES and r.get("kerb_vib") is not None:
                 t.has_vib_hints = True
@@ -87,6 +105,8 @@ def _from_raw(t: Telemetry, hx: str) -> None:
             if pkt is not None:
                 t.susp_travel_m = list(pkt.susp_travel_m)
                 t.packet_ms = pkt.packet_ms
+                t.combined_slip = list(pkt.combined_slip)     # the exact model reads these two live
+                t.raw = bytes.fromhex(hx)
         elif t.source in VIB_HINT_SOURCES and n >= ACE_SUSP_OFF + 16:
             raw = bytes.fromhex(hx[2 * ACE_SUSP_OFF:2 * (ACE_SUSP_OFF + 16)])
             t.susp_travel_m = [abs(float(x)) if math.isfinite(x) else 0.0 for x in struct.unpack("<4f", raw)]
@@ -100,9 +120,17 @@ VIB_HINT_SOURCES = ("ace", "replay_ace")
 
 
 def render_offline(frames: list[Telemetry], seconds: float, cfg: dict, effects: list[str],
-                   sr: int = 48000, block: int = 480, seed: int | None = None) -> np.ndarray:
+                   sr: int = 48000, block: int = 480, seed: int | None = None,
+                   exact: bool | None = None, exact_grid: int | None = None) -> np.ndarray:
     """Our output for a logged drive, one 10 ms block at a time like the live app. seed: repeatable random
-    draws (gear-shift pitch), so two profiles can be compared on identical draws; None = fresh randomness."""
+    draws (gear-shift pitch), so two profiles can be compared on identical draws; None = fresh randomness.
+    exact: None renders what cfg says (the direct oscillator model by default, for the games it knows); False
+    renders the fitted profile whatever cfg says, which is what the profile-fitting tools measure."""
+    cfg = copy.deepcopy(cfg)
+    if exact is not None:
+        cfg.setdefault("exact", {})["enabled"] = bool(exact)
+    if exact_grid is not None:               # 1024 = voice changes on a 1024-sample block grid (scoring);
+        cfg.setdefault("exact", {})["grid"] = int(exact_grid)      # 0 = at the frame's own sample, as live
     for name in REGISTRY:
         cfg["effects"].setdefault(name, {})["enabled"] = name in effects
     src = OfflineSource()

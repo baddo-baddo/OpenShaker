@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from openshaker.drivelog import tele_row                                   # noqa: E402
 from openshaker.sources import ace                                          # noqa: E402
 from openshaker.sources.ace import OFF, PHYSICS_BYTES, ACESource            # noqa: E402
+from fakes import named_page                                                # noqa: E402
 
 
 def page(packet_id: int, rpm: int = 5000) -> bytes:
@@ -33,8 +34,7 @@ class AceLoggingTests(unittest.TestCase):
 
     def test_each_frame_carries_the_whole_physics_page(self):
         name = f"Local\\acevo_pmf_physics_ostest_{os.getpid()}"      # a mapping of the test's own, not the game's
-        mm = mmap.mmap(-1, 4096, tagname=name)
-        self.addCleanup(mm.close)
+        mm = named_page(self, name)
         mm.seek(0)
         mm.write(page(1))
         frames = []

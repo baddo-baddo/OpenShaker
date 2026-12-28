@@ -36,7 +36,7 @@ After a pause, a race start or a gap in the data, the effect starts its measurem
 
 **Tips:**
 
-- **Assetto Corsa EVO:** *Advanced... → ACE suspension travel scale (m)* (default 0.08) sets how many metres count as full travel. A smaller number makes the same movement count as more travel, so the road bed gets stronger.
+- **Assetto Corsa EVO:** *Advanced... → Assetto Corsa suspension travel scale (m)* (default 0.08) sets how many metres count as full travel. A smaller number makes the same movement count as more travel, so the road bed gets stronger.
 - **Trackmania:** big jumps are handled by [Landings](Impacts-and-Forces.md#landings). Small hops are left to this effect.
 
 _Code: `SuspensionEffect` in [`openshaker/effects/racing.py`](../../openshaker/effects/racing.py)._

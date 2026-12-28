@@ -50,7 +50,10 @@ FORZA_KEYS = {"rpm": "RPMs", "rumble": "Rumble%20Strips", "shift": "Gear%20Shift
               "collision": "Collisions", "suspension": "Suspension", "lock": "Wheels%20Lock",
               "slip": "Wheels%20Slip", "shift_indicator": "Shift%20Indicator%20Warning"}
 PLUGINS = {
-    "beamng": {"game": "BeamNG.drive", "port": 4444, "fmt": "outgauge", "process": None,
+    # outgauge_mod: accelerations as HaptiConnect's own mod writes them (forward.pack_outgauge mod_signs). Until
+    # 2026-10-11 this was "outgauge" (this app's signs, no gravity): HaptiConnect then heard the longitudinal and
+    # lateral signs reversed and a constant vertical 0.98, a steady 41 Hz bed the game never produces
+    "beamng": {"game": "BeamNG.drive", "port": 4444, "fmt": "outgauge_mod", "process": None,
                "keys": {"rpm": "RPMs", "shift": "Gear%20Shift", "accel": "Acceleration",
                         "collision": "Collisions", "suspension": "Suspension", "lock": "Wheels%20Lock"}},
     "fh5": {"game": "Forza Horizon 5", "port": 5301, "fmt": "horizon", "process": "ForzaHorizon5",
@@ -920,7 +923,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", help="merged profile folder (default profiles/<beamng|forza_motorsport|forza_horizon>[_<game>])")
     ap.add_argument("--reanalyze", action="store_true",
                     help="do not touch HaptiConnect: re-learn the newest recorded session of each effect and merge")
-    ap.add_argument("--fmt", choices=["outgauge", "horizon", "motorsport", "sled"],
+    ap.add_argument("--fmt", choices=["outgauge", "outgauge_mod", "horizon", "motorsport", "sled"],
                     help="override the packet format sent to the plugin (Forza Motorsport: motorsport or sled)")
     args = ap.parse_args(argv)
     if args.fmt:

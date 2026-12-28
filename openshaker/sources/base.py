@@ -26,6 +26,7 @@ class Source:
         self.error: Optional[str] = None
         self.status = "starting"
         self.listeners: list = []      # callables receiving every published frame (recorders)
+        self.taps: list = []           # the same for the engine's exact model; never changes a source's pace
 
     # -- publishing -------------------------------------------------------
     def publish(self, tele: Telemetry) -> None:
@@ -43,6 +44,8 @@ class Source:
                 self._fps_frames = 0
                 self._fps_t = now
         for cb in self.listeners:
+            cb(tele)
+        for cb in self.taps:
             cb(tele)
 
     def latest(self) -> Optional[Telemetry]:
@@ -94,8 +97,8 @@ class UDPSource(Source):
         try:
             sock.bind((self.host, self.port))
         except OSError as exc:
-            self.error = (f"cannot bind UDP {self.port} ({exc.strerror or exc}); "
-                          f"is HaptiConnect or another tool using it?")
+            self.error = (f"cannot bind UDP {self.port} ({exc.strerror or exc}). "
+                          f"Is HaptiConnect or another tool using it?")
             self.status = "error"
             sock.close()
             return

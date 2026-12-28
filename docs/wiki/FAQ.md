@@ -5,7 +5,7 @@
 Short answers to the questions people ask most.
 
 **Why is "ABS pulse" ticked, but I never feel it?**
-With the 1.0.0 presets, no real game triggers it. Forza doesn't send ABS data. Assetto Corsa EVO's ABS is silenced by choice (see [Assetto Corsa EVO](Assetto-Corsa-EVO.md#effects-in-assetto-corsa-evo)). BeamNG's is silenced to match HaptiConnect's BeamNG preset, which has no ABS effect. Trackmania has no ABS. Only Demo plays it, with a Forza preset active.
+Since version 1.1.0, it plays in Assetto Corsa EVO and Competizione via [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects). In the 1.0 fitted presets, no game triggers it: Forza does not send ABS data, Trackmania has no ABS, Assetto Corsa EVO's fitted preset silences ABS ([Assetto Corsa EVO](Assetto-Corsa-EVO.md#effects-in-assetto-corsa-evo)), and BeamNG's fitted preset has no ABS effect. Only Demo plays it, when a Forza preset is active.
 
 **Why do kerbs do nothing in Forza Horizon?**
 Horizon never reports rumble strips. You feel rough ground and kerbs through the suspension rumble instead.
@@ -27,6 +27,9 @@ OpenShaker tells Horizon 5 and 6 apart by the program running on this PC. If the
 
 **How is OpenShaker different from SimHub?**
 [SimHub](https://www.simhubdash.com/) can drive bass shakers too, with its ShakeIt module, for the other games OpenShaker supports, and it does much more: dashboards, motion rigs, wind and LEDs. OpenShaker does one thing: it feels like HaptiConnect straight away, with presets tuned against HaptiConnect's own output, so there is nothing to set up. It also supports Trackmania (2020), which [SimHub's list of supported games](https://www.simhubdash.com/supported-games/) doesn't include (it lists Trackmania 2 and Trackmania Turbo; checked in September 2026). If SimHub already works for you, keep using it.
+
+**Is OpenShaker a copy of HaptiConnect?**
+No. OpenShaker contains no HaptiConnect code, sounds or files, and HaptiConnect is not needed to use it. OpenShaker reads game telemetry directly and synthesizes its own low-frequency oscillator tones in Python under the MIT License ([Direct oscillator synthesis](../../README.md#direct-oscillator-synthesis)).
 
 **Will it work with my shaker?**
 Probably: to Windows a bass shaker is just a sound output, so any shaker your PC can play sound to should work, although only the ButtKicker PRO has been tested. Pick it by name, check the channel, and set your amplifier with Test tone; see [Shakers, amplifiers and channels](Shakers-Amplifiers-and-Channels.md).

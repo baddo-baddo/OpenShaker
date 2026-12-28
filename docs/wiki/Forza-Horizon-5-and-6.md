@@ -4,6 +4,8 @@
 
 Setting up Forza Horizon 5 and 6, how OpenShaker tells them apart, what each effect does in them, and what is still different from HaptiConnect.
 
+> **Since version 1.1.0**, most effects in this game use [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects) by default. The effect details and known limits on this page describe the 1.0 fitted preset, which plays the remaining effects (and all effects when you untick **Advanced... > Direct oscillator effects**).
+
 ## Setup
 
 1. In the game, open **Settings > HUD and Gameplay**.
@@ -18,7 +20,7 @@ Horizon has only one Data Out format, so there is no format to choose. To play f
 - **Forza Horizon 5 and 6 send identical data.** OpenShaker tells them apart by checking which game program is running on this PC: `forzahorizon5.exe` or `forzahorizon6.exe`. It checks about every 5 seconds.
 - If neither program is found (for example, the game runs on an Xbox or another PC), OpenShaker keeps the Horizon preset that is already active. If none is active, it uses Forza Horizon 5.
 - **Forza Horizon 4** sends the same data (untested), so it plays with the Horizon preset that is active, or with Forza Horizon 5.
-- **Separate strengths, shared tuning.** The Horizon 5 and Horizon 6 presets share one calibration, but each keeps its own strengths and switches. A change to one never moves the other. The tray's `Profile:` line reads `forza_horizon` for both.
+- **Separate strengths, shared tuning.** The Horizon 5 and Horizon 6 presets share one calibration, but each keeps its own strengths and switches. A change to one never moves the other. The `Preset:` line in the tray shows the name of the preset that plays: `Forza Horizon 5` or `Forza Horizon 6`.
 - After a restart, the window opens on **Forza Horizon 5** until Horizon 6 is detected again.
 - If the wrong Horizon preset keeps being picked (for example, because the game program has another name), you can change the program names in the `game_processes` setting in `%APPDATA%\OpenShaker\config.json`.
 

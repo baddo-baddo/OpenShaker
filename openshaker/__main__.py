@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import sys
 import threading
 import time
 from pathlib import Path
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")       # before numpy loads; the reason is in gui.py
 
 import numpy as np
 

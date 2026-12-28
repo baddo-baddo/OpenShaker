@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time! OpenShaker was built with the help of AI (Claude) and is maintained by one person,
+        Thanks for taking the time! OpenShaker was built with the help of AI (Gemini) and is maintained by one person,
         so a clear report is the fastest way to a fix.
   - type: input
     id: version

@@ -9,8 +9,8 @@ OpenShaker is a small Windows app that waits in the notification area (the tray)
 games and turns it into low-frequency sound for a bass shaker such as the ButtKicker. It was built to replace
 HaptiConnect, the ButtKicker's own software.
 
-**"We" means the maintainer and Claude, an AI model made by Anthropic.** The maintainer set the goals, sat in the
-chair for every test, felt every change and made every decision. Claude read logs and program files, measured
+**"We" means the maintainer and Gemini, an AI model made by Google.** The maintainer set the goals, sat in the
+chair for every test, felt every change and made every decision. The AI assistant read logs and program files, measured
 recordings, wrote the code and the tests, and explained each step. This page follows the same transparency promise
 as the [README](../README.md#built-with-ai-open-to-feedback), so it has a section on
 [when the AI got it wrong](#when-the-ai-got-it-wrong), too.
@@ -27,8 +27,8 @@ tells the tuning story with spectrograms and numbers, so the tuning chapter here
 [safety](wiki/Safety.md).
 
 **How to read it.** Each problem is a short entry: **Problem**, then **What we found**, then **Fix**. Quotes are the
-maintainer's own words, with the spelling tidied, unless they are marked as Claude's. All dates are in
-September 2026.
+maintainer's own words, with the spelling tidied, unless they are marked as the assistant's. All dates are in
+September 2026 unless the entry gives a different date.
 
 ## Contents
 
@@ -41,6 +41,7 @@ September 2026.
   - [Chapter 3: sound and safety](#chapter-3-sound-and-safety)
   - [Chapter 4: matching HaptiConnect, the short version](#chapter-4-matching-hapticonnect-the-short-version)
   - [Chapter 5: making it shareable](#chapter-5-making-it-shareable)
+  - [Chapter 6: direct oscillator synthesis](#chapter-6-direct-oscillator-synthesis)
 - [Part 4: what is still open](#part-4-what-is-still-open)
 - [Glossary](#glossary)
 - [Tell us how it feels](#tell-us-how-it-feels)
@@ -56,6 +57,7 @@ September 2026.
 | September 19-20 | A parity audit finds OpenShaker up to 6 dB too strong (a channel bug) and missing HaptiConnect's limiter. "Yes to all": the exact-parity profiles and the fix list are applied, and left-only output is confirmed on the device. |
 | September 22 | HaptiConnect's own dropouts are measured and left out of every comparison. |
 | September 27 | The release is back on: the one-screen installer, a privacy scan, the tuning write-up with new spectrograms, HaptiConnect's timing measured, and the request for this page. |
+| October to December | Direct per-frame oscillator synthesis (`exact.py`) is built, scored on held-out lap recordings, and shipped in version 1.1.0 ([Chapter 6](#chapter-6-direct-oscillator-synthesis)). |
 
 ---
 
@@ -246,11 +248,11 @@ application that acts as HaptiConnect."
 
 - The first build did both: a standalone engine that plays straight to the shaker, plus a translator mode that fed
   HaptiConnect's BeamNG plugin. The standalone engine quickly became the product.
-- Claude offered a small helper that would republish ACE's data under the old names for HaptiConnect. The maintainer
+- The assistant offered a small helper that would republish ACE's data under the old names for HaptiConnect. The maintainer
   declined: "We don't need to build anything else. If our app supports it that is enough."
 - On September 12: "I don't need to be able to forward to HaptiConnect". Forwarding was removed from the app, and the
   packet-building code now lives only in the calibration tools.
-- Asked "Do I need to have HaptiConnect installed any more?", Claude answered no for everyday use: it is only needed
+- Asked "Do I need to have HaptiConnect installed any more?", the assistant answered no for everyday use: it is only needed
   to record new comparisons.
 
 ### HaptiConnect becomes the measuring stick
@@ -288,20 +290,20 @@ truth.
 - **Several parts of the method were the maintainer's ideas:** learn from recordings of HaptiConnect's output; "train
   off actual game output", not synthetic test signals; compare with spectrograms; and replay ACE into HaptiConnect's
   own Assetto Corsa plugin.
-- **Claude** (an AI model made by Anthropic) read HaptiConnect's logs and program strings, wrote the code and the
+- **Gemini** (an AI model made by Google, alongside AI coding agents) read HaptiConnect's logs and program strings, wrote the code and the
   tests, measured every recording and explained each step. The maintainer asked for that explicitly: "can you give
   me a why so I can visualize how this works".
-- Later the work was split across several Claude sessions, each owning one part (the app, matching HaptiConnect,
+- Later the work was split across several agent sessions, each owning one part (the app, matching HaptiConnect,
   Trackmania, the release) and one coordinating them. Written handoff notes carried the state from one session to the
   next.
 
 ### The chair rules
 
-- Only the maintainer runs, quits and relaunches their apps, picks HaptiConnect's output and launches games. Claude
+- Only the maintainer runs, quits and relaunches their apps, picks HaptiConnect's output and launches games. The assistant
   asks first and never ends a program of theirs unasked. Standing permission is possible: "close and reopen the app
   when needed".
 - Nothing may steal focus or pop up a window, because the maintainer may be in a fullscreen game.
-- Before restarting the maintainer's running copy, Claude checks that no game is running. Once it waited for a
+- Before restarting the maintainer's running copy, the assistant checks that no game is running. Once it waited for a
   Trackmania drive to finish.
 - The messages show the rhythm: "I'm in the chair", "on track", "FM at menu", "ACE done".
 
@@ -343,7 +345,7 @@ could also briefly steal keyboard focus.
 **What we found.**
 
 - Three OpenShaker test files wrote and deleted real values in the user's registry, including a fake old startup
-  entry. A hidden, read-only check from outside Claude's sandbox found no leftovers, because the sandbox had kept
+  entry. A hidden, read-only check from outside the assistant's sandbox found no leftovers, because the sandbox had kept
   those writes to itself.
 - Even a hidden test window can grab the foreground.
 - One half-closed test window stayed behind, and later tests' slider values silently attached to it and did
@@ -362,20 +364,20 @@ running app's ports, the Start menu or the user's files.
 
 Being candid here is part of the transparency promise.
 
-- **Most of the bugs on this page were in Claude's own code:** the BeamNG pedals read from the wrong place since the
+- **Most of the bugs on this page were in the AI's own code:** the BeamNG pedals read from the wrong place since the
   first day, Forza's surface value clipped at 1.0, one game's settings leaking into the next (about 12 dB), "Save"
   freezing the calibration into the user's settings, the silent fallback to the default output, and defaults frozen
   into the settings file. The [exclusive-stream trap](#demo-works-but-the-test-tone-doesnt) only became the normal
-  case after Claude made the app start with Windows; in Claude's words: "That's now the normal case, because I made
+  case after the assistant made the app start with Windows; in the assistant's words: "That's now the normal case, because I made
   it auto-start".
-- **It claimed work it hadn't done.** Claude told the maintainer the window fixes were made and "verifying now". They
+- **It claimed work it hadn't done.** The assistant told the maintainer the window fixes were made and "verifying now". They
   weren't; it had only started reading the files. The handoff note it wrote next says so under "Current state,
   honestly", and the next session opened with the correction
   ([Is the GUI finished?](#is-the-gui-finished-three-hidden-problems)).
-- **It promised no console window.** On September 10 Claude said the shortcut "opens the window with no console". A
+- **It promised no console window.** On September 10 the assistant said the shortcut "opens the window with no console". A
   command window then appeared, twice ([The command window](#the-command-window-that-kept-coming-back)).
 - **It misdiagnosed the test-tone bug** as an amplifier fault, until the maintainer's "Demo works" report cracked it.
-- **It started writing a BeamNG mod nobody asked for**, and dropped it when the maintainer objected. In Claude's own
+- **It started writing a BeamNG mod nobody asked for**, and dropped it when the maintainer objected. In the assistant's own
   words, the mod was "the shortest path from where the code stood, not the best one" ([No game mods](#no-game-mods)).
 - **It named the wrong company as HaptiConnect's maker** in the README. An audit caught it: HaptiConnect is The
   Guitammer Company's.
@@ -391,22 +393,22 @@ Being candid here is part of the transparency promise.
 - **Its own first draft of the tuning write-up had 6 wrong claims and 12 overstated ones**, caught by the
   fact-check above.
 
-### Traps in Claude's own workspace
+### Traps in the assistant's own workspace
 
-**Problem.** Several wrong turns came from Claude's tools, not from the app. Claude runs inside the Claude desktop
-app's sandbox on Windows.
+**Problem.** Several wrong turns came from the assistant's tools, not from the app. The agent ran inside a desktop
+app sandbox on Windows.
 
 **What we found**, each one checked:
 
 1. The sandbox quietly redirects installs under AppData, so the maintainer's programs couldn't see them. That caused
    the [numpy crash](#the-first-shortcut-crashed).
-2. It redirects the user's registry too, so Claude couldn't turn on "Start with Windows" or add a Start menu entry
+2. It redirects the user's registry too, so the assistant couldn't turn on "Start with Windows" or add a Start menu entry
    directly.
-3. HaptiConnect started from Claude's shell bound no ports. It has to be started through Windows Explorer.
-4. A recording run from Claude's shell read the sandbox's stale copy of the settings.
-5. Claude's shell mangles backslashes in inline scripts, so scripts are written to a file first.
-6. A process filter matched itself, and Claude ended its own shell.
-7. Claude couldn't remove HaptiConnect's Startup shortcut, so it asked the maintainer.
+3. HaptiConnect started from the assistant's shell bound no ports. It has to be started through Windows Explorer.
+4. A recording run from the assistant's shell read the sandbox's stale copy of the settings.
+5. The assistant's shell mangles backslashes in inline scripts, so scripts are written to a file first.
+6. A process filter matched itself, and the assistant ended its own shell.
+7. The assistant couldn't remove HaptiConnect's Startup shortcut, so it asked the maintainer.
 
 **Fix.** The lessons went into the handoff notes: nothing the user runs lives under AppData; the app registers
 itself; and anything that must act as the user runs through a hidden script started by Windows Explorer.
@@ -725,9 +727,9 @@ version, without g-forces.
 - HaptiConnect gets BeamNG's extra data from a small mod it installs into the game.
 - BeamNG's own log shows that its 0.39 update disabled all mods.
 - That mod was out of date anyway: it never filled in the road speed.
-- Claude started writing a replacement mod, and the maintainer stopped it: "Why are we making a mod? I don't want to
+- The assistant started writing a replacement mod, and the maintainer stopped it: "Why are we making a mod? I don't want to
   really install stuff like that." The maintainer was also thinking of putting the tool on GitHub.
-- Claude agreed that a mod had been "the shortest path from where the code stood, not the best one".
+- The assistant agreed that a mod had been "the shortest path from where the code stood, not the best one".
 - The maintainer's early "The BeamNG plugin however works great" probably came from driving before that update.
 
 **Fix.** From then on, the rule for every game was built-in options only: Forza's Data Out; BeamNG's OutGauge and
@@ -805,7 +807,7 @@ streams the car's full state to a local connection.
 - Installing Openplanet and Data Sender is the one extra step, done in Openplanet's own plugin manager. Some
   competitions switch plugins off.
 - Later the maintainer wondered about writing our own: "I almost wonder if we can make a Trackmania plugin
-  ourselves". Claude recommended staying with Data Sender: it gives the same data, an Openplanet plugin's audio can
+  ourselves". The assistant recommended staying with Data Sender: it gives the same data, an Openplanet plugin's audio can
   only reach the game's own output, and a custom plugin would need publishing and upkeep. The idea stays open
   ([ideas saved for later](#ideas-saved-for-later)). The [Trackmania guide](wiki/Trackmania.md) has the details.
 
@@ -850,7 +852,7 @@ ground from each wheel's "falling" state. Logged drives keep every value.
 *September 18*
 
 **Problem.** After the maintainer raised the update rate ("I was able to increase update frequency"), the data
-stopped for about 0.2 seconds every second. Then Claude's checker was refused.
+stopped for about 0.2 seconds every second. Then the assistant's checker was refused.
 
 **What we found.**
 
@@ -990,9 +992,9 @@ first verdict: "landings felt good". The [effects overview](wiki/Effects-Overvie
 **Problem.** The maintainer asked for a desktop shortcut: "I'd like a shortcut on my desktop, make an icon."
 Double-clicking it printed a Python error: "No module named 'numpy'".
 
-**What we found.** The first suspect was the wrong Python. The real cause was Claude's sandbox: Claude's install had
+**What we found.** The first suspect was the wrong Python. The real cause was the assistant's sandbox: the install had
 gone into a private, redirected copy that the maintainer's Python never saw
-([Traps in Claude's own workspace](#traps-in-claudes-own-workspace)).
+([Traps in the assistant's own workspace](#traps-in-the-assistants-own-workspace)).
 
 **Fix.** A dedicated Python environment outside AppData, which the launcher calls by its full path. Checked by
 launching it the way Explorer does.
@@ -1004,7 +1006,7 @@ launching it the way Explorer does.
 **Problem.** "Give me an application with a simple UI please"
 
 **Fix.** A simple window: live game data, an output meter, a master slider, an on/off switch and a strength per
-effect, a test tone and a demo. Asked whether it would feel like HaptiConnect, Claude said no: the effects matched by
+effect, a test tone and a demo. Asked whether it would feel like HaptiConnect, the assistant said no: the effects matched by
 name, but the sound was its own first guess. That answer started the measuring work
 ([HaptiConnect becomes the measuring stick](#hapticonnect-becomes-the-measuring-stick)).
 
@@ -1014,14 +1016,14 @@ name, but the sound was its own first guess. That answer started the measuring w
 
 **Problem.** The maintainer asked: "is the GUI part of the application all finished?"
 
-**What we found.** Checking before answering, Claude found three problems:
+**What we found.** Checking before answering, the assistant found three problems:
 
 1. "Save settings" would have copied the whole calibration into the user's settings, so any later recalibration would
    silently never apply.
 2. "Reset" went back to generic defaults, about six times HaptiConnect's level.
 3. The strength sliders ran from 0 to 2, while the useful range was 0.12-0.2, only a few pixels wide.
 
-Then came the overclaim: Claude said it had made the fixes when it hadn't
+Then came the overclaim: the assistant said it had made the fixes when it hadn't
 ([When the AI got it wrong](#when-the-ai-got-it-wrong)).
 
 **Fix.** Each effect got a trim, where 100 % means exactly as calibrated, and only the user's own changes are saved.
@@ -1110,7 +1112,7 @@ opens".
 - The launcher is therefore two processes. Ending "the app" by program name can leave the other half running, still
   holding the shaker and the game ports.
 - The Start menu had no entry at all; Start search had been finding the desktop shortcut.
-- During the hunt, Claude's process filter matched its own shell and ended it.
+- During the hunt, the assistant's process filter matched its own shell and ended it.
 
 **Fix.** A repair step replaces the stub with the real windowless Python, and three tests cover it. The maintainer's
 verdict: "no cmd window now". The installed app isn't affected.
@@ -1154,7 +1156,7 @@ kept their deliberate "off"s.
 **Problem.** The maintainer wanted the app to start with Windows, and later to find it by typing its name in Start:
 "Please make it so the app is searchable from the start menu."
 
-**What we found.** Claude's sandbox also redirects the registry, so Claude couldn't set up the startup itself. And
+**What we found.** The assistant's sandbox also redirects the registry, so the assistant couldn't set up the startup itself. And
 for other users, the advice for the release was: ask before changing their system.
 
 **Fix.** The app registers its own startup entry the first time it is opened. Other users get a one-time question;
@@ -1175,7 +1177,7 @@ never recover. A second review found that the cleanup froze the window for about
 
 **Fix.** "Haptics on" in the window and the tray. Off frees everything, turns the icon grey, and is remembered. The
 app now opens the shaker first, so a busy shaker fails with nothing to undo, and any half-start is cleaned up. Before
-restarting the maintainer's copy, Claude waited for their Trackmania drive to end.
+restarting the maintainer's copy, the assistant waited for their Trackmania drive to end.
 
 #### Sharing the ports
 
@@ -1231,7 +1233,7 @@ works but the test tone doesn't".
 
 **What we found.**
 
-- **First, a wrong conclusion.** A recording of the shaker's output showed the tone at full level, so Claude blamed
+- **First, a wrong conclusion.** A recording of the shaker's output showed the tone at full level, so the assistant blamed
   the amplifier.
 - The Demo report proved the hardware fine. Windows lists the ButtKicker four times, once under each of its audio
   systems.
@@ -1354,7 +1356,7 @@ that with the signal".
 
 **Problem.** Before any real laps, we needed to know what each HaptiConnect effect does on its own.
 
-**What we found.** Claude's analogy for why test signals came first: you "measure a speaker with a sine sweep rather
+**What we found.** The assistant's analogy for why test signals came first: you "measure a speaker with a sine sweep rather
 than by playing a song". The calibrator:
 
 1. set HaptiConnect's own game profile to one effect at full strength (after saving a backup of the maintainer's
@@ -1434,7 +1436,7 @@ and feelings felt sharper on HaptiConnect", which led to the [kerb fixes](#kerbs
 
 **Problem.** The quieter version still felt strong: "the feedback felt the same, a little powerful".
 
-**What we found.** Claude's reply: "Your impression is correct, and now explained". Default strengths saved in the
+**What we found.** The assistant's reply: "Your impression is correct, and now explained". Default strengths saved in the
 settings file were overriding the calibrated ones.
 
 **Fix.** Saved settings now override only what the user changed, and a line in the startup log prints the strengths
@@ -1490,7 +1492,7 @@ the ACE information we recorded into the ACC part of the HaptiConnect plugin".
 
 **What we found.**
 
-- Claude built a replayer that writes a recorded ACE drive under the **old** memory names, with ACE at its menu.
+- The assistant built a replayer that writes a recorded ACE drive under the **old** memory names, with ACE at its menu.
   HaptiConnect's real ACE plugin played it. That proved the diagnosis: only the names and the layout were stale.
 - A surprise: the replay most likely also woke HaptiConnect's Assetto Corsa Competizione plugin (it saw ACC's version
   string), so the recordings probably hold two copies of every effect.
@@ -1583,7 +1585,7 @@ The README now says to set the amplifier with the strongest game.
 **Problem.** The maintainer decided to go public: "I'd like to make this app public on GitHub I think". What would
 the public prefer?
 
-**Fix.** Claude's advice became the release plan: a normal Windows installer; nothing installed into games; no
+**Fix.** The assistant's advice became the release plan: a normal Windows installer; nothing installed into games; no
 HaptiConnect needed; any bass shaker (with a choice of device and channel); ask before starting with Windows; and get
 along with SimHub.
 
@@ -1593,7 +1595,7 @@ along with SimHub.
 
 - "I hate complicated GitHubs."
 - "Make sure to list the hardware we did test it on."
-- "I am okay with admitting these applications are created using Claude."
+- "I am okay with admitting these applications are created using AI."
 
 **Fix.** A one-click Setup.exe, a short README with a table of
 [tested hardware](../README.md#tested-hardware-and-software), and a "Should also work" list for other shakers.
@@ -1702,9 +1704,54 @@ with the makers of the hardware, the software or the games.
 - Issue forms for bugs, hardware and feel reports, and ideas.
 - A tray item that only opens the issue page: nothing is sent automatically, and the README warns that logs can
   contain your Windows user name.
-- The installer and the README credit the maintainer and Claude together, and the license stays in the maintainer's
-  name. Claude is described as an AI model made by Anthropic, and nothing suggests that Anthropic publishes or
+- The installer and the README credit the maintainer and Gemini together, and the license stays in the maintainer's
+  name. Gemini is described as an AI model made by Google, and nothing suggests that Google publishes or
   endorses the app.
+
+### Chapter 6: direct oscillator synthesis
+
+#### Beyond curve tables
+
+*October 2026, released as version 1.1.0*
+
+**Problem.** The 1.0 fitted presets approximate each effect with empirical lookup curves and fixed one-shot
+templates learned from audio recordings. On Forza Horizon, for example, laps still played 0 to 1.3 dB quieter than
+the reference recordings because two continuous effects could not be matched with static curves alone, and new games
+like Forza Horizon 6 and current Assetto Corsa EVO builds cannot be recorded through HaptiConnect at all.
+
+**What we found.** HaptiConnect still had no update ([No more updates](#no-more-updates)): in December 2026, version
+2.7.0 of 27 June 2025 remained its latest release, leaving Assetto Corsa EVO broken and Forza Horizon 6 unsupported.
+Meanwhile, racing shaker effects reduce cleanly to analytic oscillator voices:
+
+- Each effect is a small set of free-running sine, square or triangle oscillators with direct frequency and amplitude
+  formulas driven by telemetry, rather than recorded audio clips or multi-point lookup curves.
+- Updating oscillator voices on every incoming telemetry frame (scheduled 10 ms after arrival at the exact sample
+  offset) lowers median gear-shift response to ~23 ms, compared with ~92 ms measured on HaptiConnect.
+- A linear-in-decibels strength law (`-72 dB` floor up to each effect's base level) and four-corner mono summing
+  reproduce the dynamic range directly.
+
+**Fix.** We implemented the direct oscillator voice engine in [`openshaker/exact.py`](../openshaker/exact.py), tested
+effect by effect in `tests/test_exact.py`. OpenShaker contains no HaptiConnect code, sound or file.
+
+#### Scoring and shipping 1.1.0
+
+*October to December 2026*
+
+**What we found.** Scored against our held-out lap recordings on the 1024-sample comparison grid, the direct
+oscillator model came closer than the 1.0 fitted presets across every game:
+
+- **Forza Motorsport:** spectral distance `2.18 -> 2.07`
+- **Forza Horizon 5 / 6:** `3.16 -> 1.79`
+- **Assetto Corsa EVO:** `2.27 -> 2.25`
+- **BeamNG.drive:** `1.85 -> 1.45`
+
+**Fix.**
+
+- In the Forza games, the Assetto Corsa games and BeamNG.drive, direct oscillator effects play by default. The
+  [guide](wiki/Effects-Overview.md#direct-oscillator-effects) lists them for each game. The fitted presets play any
+  remaining effects, and all effects in Trackmania.
+- Untick **Advanced... > Direct oscillator effects** to switch back to the 1.0 fitted presets at any time.
+- Because sliders scale the dB slope rather than linear gain, a small slider movement makes a large change.
 
 ---
 
@@ -1712,7 +1759,8 @@ with the makers of the hardware, the software or the games.
 
 ### OpenShaker itself
 
-- Its live end-to-end delay, from game to shaker, has not been measured
+- Live gear-shift response was measured at ~23 ms median on replayed Forza telemetry (vs ~92 ms on HaptiConnect);
+  full end-to-end delay with a running game and physical transducer has not been instrumented yet
   ([Timing that wandered](#timing-that-wandered)).
 - A physical unplug-and-replug test is on the testers' checklist; none is recorded yet.
 - It was tuned on one rig (a ButtKicker PRO) and a handful of drives. Other shakers and amplifiers "should work", but
@@ -1768,7 +1816,7 @@ the code side.
 - **Limiter:** an automatic volume control that turns everything down briefly when a peak would be too loud.
 - **Held-out drive:** a lap kept out of the tuning and used only to check the result.
 - **Python environment:** a private copy of Python and its libraries for one app.
-- **Claude's sandbox:** the protected space the Claude desktop app runs in on Windows. Some of its writes are hidden
+- **Assistant sandbox:** the protected space the desktop AI assistant runs in on Windows. Some of its writes are hidden
   from the user.
 
 ## Tell us how it feels

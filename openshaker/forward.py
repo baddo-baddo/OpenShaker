@@ -21,8 +21,9 @@ OG_KM, OG_BAR = 16384, 32768
 DL_TC, DL_HANDBRAKE, DL_ABS = 1 << 4, 1 << 2, 1 << 10
 FMT = "<f4sH2xfb3x4fi5f2I3f16s16si4fi"
 SIZE = struct.calcsize(FMT)  # 136
-FORMATS = ("outgauge", "horizon", "motorsport", "sled", "raw")
-DEFAULT_PORT = {"outgauge": 4444, "horizon": 5301, "motorsport": 5305, "sled": 5305}
+FORMATS = ("outgauge", "outgauge_mod", "horizon", "motorsport", "sled", "raw")
+DEFAULT_PORT = {"outgauge": 4444, "outgauge_mod": 4444, "horizon": 5301, "motorsport": 5305, "sled": 5305}
+GRAVITY = 9.80665           # m/s^2, as HaptiConnect's BeamNG plugin adds it back
 WHEEL_RADIUS = 0.33
 
 
@@ -30,7 +31,25 @@ def _c01(x: float) -> float:
     return 0.0 if x < 0.0 else 1.0 if x > 1.0 else float(x)
 
 
-def pack_outgauge(t: Telemetry, accel_scale: float = 1.0) -> bytes:
+def pack_outgauge(t: Telemetry, accel_scale: float = 1.0, mod_signs: bool = False) -> bytes:
+    """The 136-byte extended OutGauge packet of HaptiConnect's BeamNG mod.
+
+    mod_signs=False writes this app's own acceleration convention (forward and rightward positive, no
+    gravity), which is what BeamNGSource.parse reads back. mod_signs=True writes what the real mod sends,
+    and what a reference recording of HaptiConnect needs: the game's sensors unscaled in m/s^2, with
+    +x = left, +y = rearward, +z = up and gravity included -
+        longitudinal = -(forward acceleration)   speeding up at 3 m/s^2 -> -3, braking at 8 -> +8
+        lateral      = +(leftward acceleration)
+        vertical     = vertical acceleration - 9.80665 (about -9.81 at rest), in both vertical fields.
+    Replays made before 2026-10-11 used mod_signs=False: HaptiConnect then heard the longitudinal and
+    lateral signs reversed and a constant vertical 0.98 (a steady 41 Hz bed the game never produces)."""
+    vert2 = t.accel_vert if t.accel_vert2 is None else t.accel_vert2
+    if mod_signs:
+        g_lat, g_long = -t.accel_lat * accel_scale, -t.accel_long * accel_scale
+        g_vert, g_vert2 = t.accel_vert * accel_scale - GRAVITY, vert2 * accel_scale - GRAVITY
+    else:
+        g_lat, g_long = t.accel_lat * accel_scale, t.accel_long * accel_scale
+        g_vert, g_vert2 = t.accel_vert * accel_scale, vert2 * accel_scale
     slip = max(t.slip_ratio, key=abs) if t.slip_ratio else 0.0
     wheelspeed = max(t.speed * (1.0 + slip * 0.15), 0.0)
     dash = DL_HANDBRAKE | DL_ABS | DL_TC
@@ -45,9 +64,7 @@ def pack_outgauge(t: Telemetry, accel_scale: float = 1.0) -> bytes:
         dash, show,
         t.throttle, t.brake, t.clutch,
         b"", b"", 0,
-        t.accel_lat * accel_scale, t.accel_long * accel_scale,
-        t.accel_vert * accel_scale,
-        (t.accel_vert if t.accel_vert2 is None else t.accel_vert2) * accel_scale,
+        g_lat, g_long, g_vert, g_vert2,
         1 if (t.engine_running and t.active) else 0,
     )
 
@@ -124,6 +141,8 @@ def pack(t: Telemetry, fmt: str, accel_scale: float = 1.0) -> bytes:
         return bytes(t.raw)
     if fmt == "outgauge":
         return pack_outgauge(t, accel_scale)
+    if fmt == "outgauge_mod":              # as HaptiConnect's own BeamNG mod writes it (reference replays)
+        return pack_outgauge(t, accel_scale, mod_signs=True)
     if fmt in ("horizon", "motorsport"):
         return pack_forza(t, fmt, accel_scale)
     if fmt == "sled":                      # Forza Motorsport "Sled" = the first 232 bytes (no dash tail)

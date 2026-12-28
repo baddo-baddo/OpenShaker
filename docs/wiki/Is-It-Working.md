@@ -11,10 +11,10 @@ The line under **Start with Windows** in the window shows the state of the hapti
 | Text | Meaning |
 |---|---|
 | `Haptics off` | The switch is off. |
-| `Haptics off (--no-start) - Haptics on starts them` | This launch was started with `--no-start`. |
+| `Haptics off (--no-start). Haptics on starts them.` | This launch was started with `--no-start`. |
 | `Starting...` | The output and the game listeners are opening. |
-| `Not running: <error> - retrying every 3 s` (or `15 s`) | Starting failed. OpenShaker keeps trying. |
-| `Running -> <device> [<audio system>] @ <rate> Hz, <latency> ms   \|   <game or "no game"> -> profile <profile>` | Everything is working. `, N dropouts` appears after the latency if the audio has stuttered. |
+| `Not running: <error>. Retrying every 3 s.` (or `15 s`) | Starting failed. OpenShaker keeps trying. |
+| `Running: <device> [<audio system>] @ <rate> Hz, <latency> ms` | Everything is working. `, N dropouts` appears after the latency if the audio has stuttered. |
 | `Audio error: ...` | Rendering an audio block failed. That block was replaced with silence. |
 
 ## The tray icon
@@ -28,7 +28,7 @@ The line under **Start with Windows** in the window shows the state of the hapti
 
 You never pick a game. OpenShaker works it out:
 
-- **It listens for every game at once.** While **Haptics on** is ticked and **Games** (not Demo) is selected, all four listeners run: Forza, BeamNG, Assetto Corsa EVO and Trackmania. The grey status line at the bottom of the window's Telemetry box (called the *sources line* on this page) shows each listener's status, for example `Forza (UDP): listening on UDP 5555`.
+- **It listens for every game at once.** While **Haptics on** is ticked and **Games** (not Demo) is selected, all four listeners run: Forza, BeamNG, Assetto Corsa and Trackmania. The grey status line at the bottom of the window's Telemetry box (called the *sources line* on this page) shows each listener's status, for example `Forza (UDP): listening on UDP 5555`.
 - **The preset follows the game.** When a game's data arrives, OpenShaker switches to that game's preset, and the message line says "*<game>* preset is active". Each game keeps its own strengths and on/off switches, and they save themselves.
 - **Before any game is detected:** on a fresh install, the Forza Motorsport preset is active. After that, OpenShaker starts with the preset that was active the last time it saved its settings (it also saves when you quit).
 - **Picking a preset by hand:** while the haptics are running, picking another preset only opens it for editing. The note next to the picker then says "(editing; *<preset>* is active)", and what you feel still follows the detected game. While the haptics are stopped, the preset you pick becomes the active one.

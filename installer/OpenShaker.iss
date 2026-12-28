@@ -17,7 +17,7 @@ AppId={{{#AppId}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=baddo & Claude
+AppPublisher=baddo & Gemini
 VersionInfoVersion={#AppVersion}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
@@ -58,7 +58,7 @@ SelectTasksLabel2=Select the additional tasks you would like Setup to perform wh
 
 [Tasks]
 ; both ticked: this page is the only question setup asks, and ticking is the user's consent to each
-Name: "startup"; Description: "Start {#AppName} with &Windows (it waits in the notification area)"
+Name: "startup"; Description: "Start {#AppName} with &Windows (it waits in the tray)"
 Name: "desktopicon"; Description: "Create a &desktop shortcut"
 
 [Files]

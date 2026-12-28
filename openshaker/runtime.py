@@ -342,6 +342,10 @@ class Runtime:
             src = next((s for s in sources if s.name == "forza"), None)
             kind = getattr(src, "kind", "?")
             return {"horizon": "Forza Horizon", "motorsport": "Forza Motorsport", "sled": "Forza (Sled)"}.get(kind, "Forza")
+        if tele.source == "ace":
+            src = next((s for s in sources if s.name == "ace"), None)
+            return {"acc": "Assetto Corsa Competizione", "ac": "Assetto Corsa"}.get(getattr(src, "kind", "evo"),
+                                                                                  "Assetto Corsa EVO")
         return {"ace": "Assetto Corsa EVO", "beamng": "BeamNG.drive", "trackmania": "Trackmania",
                 "demo": "Demo"}.get(tele.source, tele.source)
 
@@ -426,9 +430,14 @@ class Runtime:
             src = next((s for s in self.sources if s.name == "forza"), None)
             if src is not None and getattr(src, "kind", "") == "horizon":
                 key = self._horizon_key()       # FH5 and FH6 share a layout, not a preset
-        if key not in self.profiles:
-            return
+        elif key == "ace":                      # one reader, three games: each keeps its own preset
+            src = next((s for s in self.sources if s.name == "ace"), None)
+            key = {"acc": "acc", "ac": "assetto_corsa"}.get(getattr(src, "kind", "evo"), "ace")
         from . import config as _config
+        if key not in self.profiles:
+            key = _config.GENERIC_KEY           # a game without a profile of its own: the untuned one
+            if key not in self.profiles:
+                return
         self.game_label = _config.GAME_LABELS.get(key, self.game_label)
         want = str(_config.resolve_profile(self.cfg, self.profiles[key]))
         if (want != self.active_profile or key != self.cfg.get("_preset")) and os.path.exists(want):
@@ -494,6 +503,9 @@ class Runtime:
                                   "error": bool(s.error), "phase": getattr(s, "phase_name", "")})
         st["outputs"] = [self._output_status(out) for out in self.outputs]
         if self.engine is not None:
+            st["exact_dropped"] = getattr(self.engine, "exact_dropped", 0)   # frames the exact model's queue lost
+            st["exact_late"] = getattr(self.engine, "exact_late", 0)         # frames applied later than the delay
+            st["exact_late_ms"] = getattr(self.engine, "exact_late_ms", 0.0)   # the worst, ms past the delay
             st["tele"] = self.engine.current
             st["peak_db"] = dbfs(self.engine.peak)
             st["levels"] = {e.name: e.level for e in self.engine.effects}

@@ -27,6 +27,7 @@ openshaker/
   tray.py             notification-area icon and menu (pystray + Pillow)
   runtime.py          sources + engine + audio; per-game profile switching; drive logging
   engine.py           mixes the effects into one mono stream per 10 ms block, peak limiter
+  exact.py            direct oscillator effects: oscillator voices per game (see "The direct oscillator model")
   audio.py            output device selection and the sounddevice/WASAPI stream
   config.py           defaults, config.json, profiles, presets and trims, migrations
   demo.py             the scripted 24 s Demo drive
@@ -44,7 +45,7 @@ openshaker/
                       recording and calibration tools (need docs/requirements-dev.txt; not in the exe)
   beamng_check.py tm_grip.py tm_tune.py
                       check or tune a game from a logged drive (not in the exe)
-profiles/             forza_motorsport, forza_horizon, ace, beamng, trackmania - one profile.json each
+profiles/             forza_motorsport, forza_horizon, ace, beamng, trackmania, generic - one profile.json each
 tests/                python -m unittest discover -s tests
 ```
 
@@ -68,7 +69,10 @@ tests/                python -m unittest discover -s tests
    target, 64 samples of lookahead delay, a 128-sample linear attack clamped per sample, and a
    linear-gain release of 0.853 per second. It never waveshapes: a loud burst turns the whole mix down
    by one gain, which comes back at ~0.85 per second (about 0.6 s from a duck to half gain, 1.2 s from
-   full silence).
+   full silence). Since 1.1.0 that rate is per second of the *output* level: the gain rises by
+   0.853 x (ceiling / the block's input peak) per second. For a mix near the ceiling nothing changes;
+   a mix far above it (the exact model at a high strength) recovers in proportion instead of within
+   a few milliseconds. `PeakLimiter(proportional=False)` is the old absolute release, for comparisons.
    Below the ceiling the output is the input, 64 samples (1.3 ms) late. It is in engine.py because the
    calibration tools' render cache hashes that file (`optimize.RENDER_CODE`).
 3. **AudioOutput** writes the mono block to the chosen channels of the device and zeroes the others.
@@ -76,9 +80,44 @@ tests/                python -m unittest discover -s tests
    endpoint is up-mixed by WASAPI to both sides, which is not "Left" (HaptiConnect leaves the right
    channel silent). Only a driver that refuses its full width gets the narrow stream.
 
-Effects only ever see the latest frame per block. A source sending faster than 100 Hz must not rely
+The profile effects only ever see the latest frame per block. A source sending faster than 100 Hz must not rely
 on per-frame deltas: Trackmania derives acceleration from a windowed velocity difference for exactly
-this reason, so a crash between two blocks is not lost.
+this reason, so a crash between two blocks is not lost. The exact voice model (below) is the
+exception: it is handed every frame.
+
+### The direct oscillator model
+
+`exact.py`, switched by `exact.enabled` (default true; **Advanced... > Direct oscillator effects**).
+It turns telemetry directly into synthesized sound using free-running sine, square and triangle
+oscillator voices whose frequency and level update on every telemetry frame, a dB-linear strength
+law (`level_db`), and a mono sum of four corner channels.
+
+- `exact.GAMES` holds every per-game constant and input rule: `forza` (Motorsport and Horizon),
+  `ace` (Assetto Corsa EVO and Competizione), `assetto_corsa` and `beamng`. `model_for()` picks the
+  game from `Telemetry.game`, or `Telemetry.source` when that is empty; a game without an entry
+  (Trackmania, Demo) gets no model and plays its profile as before.
+- `ExactModel.covered` is the set of this app's effects the model plays for that game. The engine
+  skips `on_frame` and `render` for those profile effects and runs the rest unchanged, so the two
+  mix. For the window's live bars the model keeps `ExactModel.levels`: per covered effect, the
+  largest intensity (`Voice.x`, 0 to 1, before the strength) among its voices that played in the
+  last block, falling by half every `exact.BAR_HALF_S` (50 ms) so a short burst is still seen. The
+  engine copies it to each covered effect's `level` after every block; it has no part in the sound.
+- **Every frame.** `Source.publish` also calls `Source.taps`; the engine's tap queues each frame
+  (`exact.QUEUE_FRAMES`, 512; on overflow the oldest go and `status()["exact_dropped"]` counts
+  them). Live, a frame takes effect `exact.LIVE_DELAY_BLOCKS` (1) audio block after it arrived, at
+  its own sample inside the block (`ExactModel.schedule`), with a ~1 ms level ramp. A frame that is
+  already older than that plays at once and is counted (`exact_late`, `exact_late_ms`). Offline
+  renders apply frames at the block start.
+- **Strength.** `exact.slider` = `strength` (default): the 0-200 % strength is the model's own S
+  (100 % = 0.5), which scales the whole dB span, so it is much steeper than a volume. `gain` keeps
+  S at 0.5 and treats the strength as a plain volume. Master and the limiter apply as for the
+  profile effects.
+- **Scoring.** `compare.render_offline(..., exact=None | True | False, exact_grid=1024)`: `exact=False`
+  renders the fitted profile whatever the config says - the fitting tools (`fit`, `optimize`) always
+  pass it - and `exact_grid=1024` lands voice changes on a 1024-sample grid, for scoring against
+  recordings. Live play never uses the grid.
+- When the sending game falls silent for `exact.STALE_S` (0.2 s), every voice stops.
+- Tests: `tests/test_exact.py`, effect by effect against the written rules.
 
 ## Files: bundled vs user data
 
@@ -108,8 +147,10 @@ this reason, so a crash between two blocks is not lost.
   thing that can only be a choice). Trackmania's preset is not touched. The mark lists the presets
   done (ACE was added later, so an older `true` means the other four and ACE still gets its one
   pass); a preset whose profile will not load stays off the list and is tried again next launch.
-- The `audio`, `sources`, `profiles` and `game_processes` blocks (`config.USER_BLOCKS`) are saved
-  only where they differ from DEFAULTS, and effect parameters likewise. A copied default would
+- The `audio`, `sources`, `profiles`, `game_processes`, `updates` and `exact` blocks
+  (`config.USER_BLOCKS`) are saved
+  only where they differ from DEFAULTS, and effect parameters likewise. The window's size and place
+  are saved as `window.geometry`. A copied default would
   freeze it: a release that changes a port or a rate would never reach that user. Earlier versions
   did copy them, so `load()` strips values equal to the current DEFAULTS (`_drop_defaults()`) and
   flags `_resave`; the window then writes the slimmer file back once.
@@ -152,6 +193,16 @@ gripping), so it is re-zeroed before normalizing. Reads are capped to the mappin
 Each frame keeps the whole physics page in `tele.raw` (the drive log's `raw_hex`), so a logged drive
 replays byte-exact. The live app polls at `sources.ace.poll_hz` (200); while something listens (a
 `--log` drive) it polls at `LOG_POLL_HZ` (1000), because ACE writes about 316 pages a second.
+
+The same reader serves three games, and `ACESource.kind` says which (like `ForzaSource.kind`):
+`evo`, `acc` or `ac`. The `acpmf_*` names mean Assetto Corsa or Competizione; Competizione's physics
+page has EVO's layout to the last field and is told apart by `currentMaxRpm` being filled in, so it
+gets every effect. The original's page ends after 580 bytes: basic effects, with the rev limit from
+`Local\acpmf_static` (`SPageFileStatic.maxRpm`), else the highest rpm seen. `Runtime._auto_profile`
+maps the kind to the presets `ace`, `acc` and `assetto_corsa`, which all use `profiles/ace`;
+`Telemetry.game` is `ace` or `assetto_corsa` for the exact model. A source whose key has no profile
+at all falls back to `config.GENERIC_KEY` ("Other games (untuned)", `profiles/generic`: Forza
+Motorsport's laws with `meta.tuned` false); none of today's sources does.
 
 **BeamNG.drive** (`sources/beamng.py`). Two built-in protocols, merged, no mod:
 
@@ -336,7 +387,7 @@ that every name in `OPTIONAL_PACKAGES` is in both guards.
     Pillow shapes, not a font.
   - The menu gets "Update to X.Y.Z" and "What's new" at the top; pystray drops the leading separator
     while they are hidden. While an update runs, the item reads "Updating to X.Y.Z..." (disabled);
-    after a failure, "Update to X.Y.Z failed - open OpenShaker" (`App.update_status()`).
+    after a failure, "Update to X.Y.Z failed. Open OpenShaker" (`App.update_status()`).
   - The window packs `App.update_bar` above everything.
   - Skip this version saves `updates.skip`; only a newer version shows again.
 - **Update now** (`App.update_now`):
@@ -369,7 +420,7 @@ that every name in `OPTIONAL_PACKAGES` is in both guards.
        replaced yet, or `--update-incomplete=<ver>` once `ssInstall` had begun (`FilesStarted`): Inno
        keeps no backup of what it overwrote, so the folder may mix two versions. `gui.installer_result()`
        reads either flag (a value that is no X.Y.Z is dropped). `App._installer_came_back` logs it,
-       shows it in the bar and sets the tray's "Update to X failed - open OpenShaker". A later check
+       shows it in the bar and sets the tray's "Update to X failed. Open OpenShaker". A later check
        replaces the "failed" note with the offer, or hides it; the "incomplete" note, which points to
        the release page, stays until a check offers an update. An interactive install that is
        cancelled after `InitializeSetup` quit the app starts it again the same way, `--hidden` and
@@ -596,7 +647,15 @@ Useful checks when changing things:
   road-rumble sounds are reproduced exactly.
 - Trackmania: the loose-surface grip limits are first guesses; drives on dirt, grass, snow and ice
   would fit them (`tm_grip`).
-- Assetto Corsa / ACC have not been validated with recordings.
+- Assetto Corsa / ACC have not been validated with recordings, and neither has been driven with
+  OpenShaker yet.
+- The direct oscillator voice model:
+  - scored closer than the 1.0 fitted profiles on held-out recorded laps (`FM 2.18 -> 2.07`,
+    `FH 3.16 -> 1.79`, `ACE 2.27 -> 2.25`, `BeamNG 1.85 -> 1.45`), though pre-2026-10-11 BeamNG
+    replays used reversed longitudinal/lateral signs;
+  - BeamNG's longitudinal sign (`exact.BEAMNG_LONG_SIGN`, +1 = speeding up) is not confirmed on a
+    running car;
+  - the strength mapping (`exact.slider`) has no control in the window.
 - The collision templates are matched by energy/peak except the two Forza profiles' (HaptiConnect's own
   50 Hz square cycle).
 - The parity keys (above): the Forza Motorsport, Forza Horizon and Assetto Corsa EVO profiles use some

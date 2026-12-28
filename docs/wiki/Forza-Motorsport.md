@@ -4,6 +4,8 @@
 
 Setting up Forza Motorsport, how OpenShaker reads it, what each effect does in it, and what is still different from HaptiConnect.
 
+> **Since version 1.1.0**, most effects in this game use [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects) by default. The effect details and known limits on this page describe the 1.0 fitted preset, which plays the remaining effects (and all effects when you untick **Advanced... > Direct oscillator effects**).
+
 ## Setup
 
 1. In Forza Motorsport, open **Settings > HUD and Gameplay**.
@@ -47,7 +49,7 @@ Sled data still shows as "Forza Motorsport" and uses the same preset.
 ## Tips and quirks
 
 - **Use Car Dash, not Sled.** Otherwise gear shifts and wheel lock are missing.
-- **Port 5555 must be free.** If HaptiConnect or SimHub is using it, the status reads "cannot bind UDP 5555 … is HaptiConnect or another tool using it?". Close the other program, or pick another port in both the game and **Advanced...**.
+- **Port 5555 must be free.** If HaptiConnect or SimHub is using it, the status reads "cannot bind UDP 5555 … Is HaptiConnect or another tool using it?". Close the other program, or pick another port in both the game and **Advanced...**.
 - HaptiConnect's own Forza Motorsport plugin listens on port **5305**. Data Out aimed at 5305 goes to HaptiConnect, not OpenShaker.
 - Normal driving in Forza is quieter than the **Test tone**.
 

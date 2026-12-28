@@ -4,7 +4,7 @@
 
 The tray icon's right-click menu, item by item, and the notifications OpenShaker shows while its window is hidden.
 
-![The tray menu while Forza Horizon 5 is driving: Open OpenShaker, the status lines for the haptics, game, profile and output, then Haptics on, Restart haptics, Test tone, Start with Windows, Open settings folder, Send feedback / report a bug and Quit](../images/tray_menu.png)
+![The tray menu while Forza Horizon 5 is driving: Open OpenShaker, the status lines for the haptics, game, preset and output, then Haptics on, Restart haptics, Test tone, Start with Windows, Open settings folder, Send feedback / report a bug and Quit](../images/tray_menu.png)
 
 ## Icon and tooltip
 
@@ -18,9 +18,9 @@ Right-click the icon for the menu. When a newer version is available, two items 
 2. **Status lines** (grey, for reading only; refreshed about once a second):
    - `Haptics: running (<device> [<audio system>])`, or `Haptics: running (<device> [<audio system>], N dropouts)` if the audio has stuttered. Other states: `Haptics: starting...`, `Haptics: NOT running`, `Haptics: off` or `Haptics: off (--no-start)`.
    - `Game: -`, `Game: none detected (waiting for telemetry)` or `Game: <game> at <fps> fps`, plus ` (paused)` when the game is paused or in a menu.
-   - `Profile: <profile name>`, for example `Profile: forza_horizon` (Horizon 5 and 6 both use it), or `Profile: defaults`.
+   - `Preset: <preset name>`, for example `Preset: Forza Horizon 5`. This is the name that the **Preset** list in the window shows. Before the haptics start, the line shows `Preset: -`.
    - `Output: silent` or `Output: <level> dBFS`.
-   - `Problem: ...` appears only when something is wrong. For example, when another program holds a game port you'll see "cannot bind UDP 5555 ... is HaptiConnect or another tool using it?"
+   - `Problem: ...` appears only when something is wrong. For example, when another program holds a game port you'll see "cannot bind UDP 5555 ... Is HaptiConnect or another tool using it?"
 3. **Haptics on** is the same switch as in the window. A tick means on.
 4. **Restart haptics** does the same as the window button.
 5. **Test tone** does the same as the window button.

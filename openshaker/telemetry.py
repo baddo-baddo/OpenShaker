@@ -32,6 +32,8 @@ def _false4() -> List[bool]:
 @dataclass
 class Telemetry:
     source: str = ""
+    game: str = ""                         # which game's wiring applies when `source` does not say (a logged
+                                           # drive replayed offline, or one reader serving several games)
     seq: int = 0
     t: float = 0.0
     active: bool = False

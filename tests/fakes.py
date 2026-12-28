@@ -9,6 +9,14 @@ import unittest
 os.environ["OPENSHAKER_OFFLINE"] = "1"
 
 
+def named_page(test: unittest.TestCase, name: str, size: int = 4096):
+    """A writable shared-memory page published under `name`, the way a game publishes one."""
+    import mmap
+    view = mmap.mmap(-1, size, tagname=name)
+    test.addCleanup(view.close)
+    return view
+
+
 def _foreground_is_ours() -> bool:
     try:
         import ctypes

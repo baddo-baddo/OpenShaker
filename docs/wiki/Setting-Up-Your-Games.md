@@ -14,9 +14,12 @@ Which setting to change in each game, how OpenShaker receives the data, and how 
 | **BeamNG.drive** | Options > Other: tick **OutGauge** and **Motion Sim**, both `127.0.0.1` port `4444` | Listens on UDP port 4444 | BeamNG.drive | Live: within 0.6 dB. Crash, bump and wheel-lock strengths not yet checked |
 | **Trackmania** | Install Openplanet and its **Data Sender** plugin | Connects to Data Sender on TCP port 28765 | Trackmania | Live and felt (Stadium car). All levels are first guesses |
 | Forza Horizon 4 *(untested)* | Same as Horizon 5 | Same as Horizon 5 | The Horizon preset that is already active, otherwise Forza Horizon 5 | Should work: it sends the same data as Horizon 5 |
-| Assetto Corsa / ACC *(untested)* | Nothing | Same shared memory, under older names | Assetto Corsa EVO | Basic effects only |
+| Assetto Corsa Competizione *(no drive test)* | Nothing | Same shared memory, with different names | Assetto Corsa Competizione | No drive test. It publishes the same data as Assetto Corsa EVO |
+| Assetto Corsa *(no drive test)* | Nothing | Same shared memory, with different names and with less data | Assetto Corsa | No drive test. Basic effects |
 
 **HaptiConnect** is ButtKicker's own app. The Forza, Assetto Corsa EVO and BeamNG presets were tuned to match the output of HaptiConnect 2.7.0 on a ButtKicker PRO. HaptiConnect doesn't support Trackmania, so the Trackmania levels are the maintainer's first guesses.
+
+The "How well it was tested" column describes the 1.0 fitted presets. Since version 1.1.0, the Forza games, the Assetto Corsa games and BeamNG.drive play [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects) by default, which scored even closer on held-out recorded laps (`FM 2.18 -> 2.07`, `FH 3.16 -> 1.79`, `ACE 2.27 -> 2.25`, `BeamNG 1.85 -> 1.45`).
 
 Each game has its own page with the setup steps, how OpenShaker connects, which effects play and the known limits: [Forza Motorsport](Forza-Motorsport.md) · [Forza Horizon 5 and 6](Forza-Horizon-5-and-6.md) · [Assetto Corsa EVO](Assetto-Corsa-EVO.md) · [BeamNG.drive](BeamNG-Drive.md) · [Trackmania](Trackmania.md).
 
@@ -24,8 +27,8 @@ Each game has its own page with the setup steps, how OpenShaker connects, which 
 
 | What | Default | Can it be shared? |
 |---|---|---|
-| Forza Data Out | UDP 5555 | **No.** Only one program can receive on the port. If HaptiConnect or another tool has it, you'll see "cannot bind UDP 5555 ... is HaptiConnect or another tool using it?" |
-| BeamNG OutGauge + Motion Sim | UDP 4444 | **No.** "... is HaptiConnect, SimHub or another tool using it?" |
+| Forza Data Out | UDP 5555 | **No.** Only one program can receive on the port. If HaptiConnect or another tool has it, you'll see "cannot bind UDP 5555 ... Is HaptiConnect or another tool using it?" |
+| BeamNG OutGauge + Motion Sim | UDP 4444 | **No.** "... Is HaptiConnect, SimHub or another tool using it?" |
 | Assetto Corsa EVO | Shared memory | **Yes.** OpenShaker only reads it. |
 | Trackmania Data Sender | TCP 28765 | **Yes**, up to the plugin's "TCP max clients" (8 by default) |
 | OpenShaker's own lock | TCP 49731, this PC only | Only if another program happens to use that port (see Troubleshooting) |

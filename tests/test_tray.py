@@ -126,7 +126,7 @@ class FakeApp:
         self.update = ""                          # the version an update is available to, if any
         self.calls = []
         self.lines = {"state": "Haptics: stopped", "game": "Game: none detected",
-                      "profile": "Profile: forza_motorsport", "output": "Output: silent", "error": ""}
+                      "preset": "Preset: Forza Motorsport", "output": "Output: silent", "error": ""}
 
     def update_version(self):
         return self.update
@@ -197,10 +197,10 @@ class TrayMenuTests(unittest.TestCase):
 
     def test_status_lines_are_shown_and_not_clickable(self):
         texts = self.texts()
-        for line in ("Haptics: stopped", "Game: none detected", "Profile: forza_motorsport"):
+        for line in ("Haptics: stopped", "Game: none detected", "Preset: Forza Motorsport"):
             self.assertIn(line, texts)
         for item in self.items():
-            if str(item).startswith(("Haptics:", "Game:", "Profile:", "Output:")):
+            if str(item).startswith(("Haptics:", "Game:", "Preset:", "Output:")):
                 self.assertFalse(item.enabled)
 
     def test_one_switch_turns_the_haptics_off_and_on(self):
@@ -310,7 +310,7 @@ class AlwaysOnTests(unittest.TestCase):
         self.app._retry_at = 0.0
         self.app.poll()                                  # the retry window opened
         self.assertEqual(len(self.attempts), 2)
-        self.assertIn("retrying", self.app.status_var.get())
+        self.assertIn("Retrying", self.app.status_var.get())
 
     def test_feedback_opens_the_issue_forms_and_sends_nothing(self):
         """The default browser, on the project's issue forms - a fake opener here, never a real browser."""

@@ -16,6 +16,7 @@ from openshaker.sources.base import Source
 from openshaker.sources.beamng import BeamNGSource
 from openshaker.sources.forza import ForzaSource
 from openshaker.telemetry import Telemetry
+from fakes import named_page
 
 
 def forza_packet(size: int) -> bytes:
@@ -168,7 +169,7 @@ class ACETests(unittest.TestCase):
     def test_shared_memory_roundtrip(self):
         """Create a fake game mapping and check the source attaches and publishes frames."""
         name = "Local\\acevo_pmf_physics_bktest"
-        mm = mmap.mmap(-1, 4096, tagname=name)
+        mm = named_page(self, name)
         try:
             mm.seek(0)
             mm.write(ace_physics_bytes(1))

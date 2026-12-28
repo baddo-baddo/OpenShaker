@@ -22,12 +22,13 @@ except Exception as exc:                              # pystray/Pillow missing: 
     IMPORT_ERROR = exc
 
 AVAILABLE = IMPORT_ERROR is None
-LINES = ("state", "game", "profile", "output")
+LINES = ("state", "game", "preset", "output")
 
 
 def _images(icon_path: Path):
     """(running, stopped) icons: the second is the first desaturated."""
-    base = Image.open(icon_path).convert("RGBA")
+    with Image.open(icon_path) as im:
+        base = im.convert("RGBA")
     if base.width > 128:                              # the tray wants a small image, not a 256 px one
         base = base.resize((64, 64), Image.LANCZOS)
     r, g, b, alpha = base.split()
@@ -64,16 +65,22 @@ class Tray:
         self._last_lines = ()
         if not AVAILABLE:
             return
+        self._icon_path = icon_path
+        self._showing = (False, False)                # (running, update badge) the icon shows now
         try:
-            self._running_img, self._stopped_img = _images(icon_path)
-            self._badged = {id(self._running_img): badged(self._running_img),
-                            id(self._stopped_img): badged(self._stopped_img)}
+            self._make_images()
             self.icon = pystray.Icon("openshaker", self._stopped_img, APP_NAME, self._menu())
         except Exception as exc:
             self.icon = None
             self.error = f"{type(exc).__name__}: {exc}"
             return
         self.active = True
+
+    def _make_images(self) -> None:
+        """The app's colour icon: full while haptics run, greyed while they are stopped, a badge for an update."""
+        self._running_img, self._stopped_img = _images(self._icon_path)
+        self._badged = {id(self._running_img): badged(self._running_img),
+                        id(self._stopped_img): badged(self._stopped_img)}
 
     # -- menu ------------------------------------------------------------------------------
     def _ui(self, fn):
@@ -115,7 +122,7 @@ class Tray:
         if status == "busy":
             return f"Updating to {version}..."
         if status == "failed":
-            return f"Update to {version} failed - open {APP_NAME}"
+            return f"Update to {version} failed. Open {APP_NAME}"
         return f"Update to {version}"
 
     def _menu(self):
@@ -183,6 +190,7 @@ class Tray:
                 self._last_title = title
             want = self._running_img if running else self._stopped_img
             update = self._update_version()
+            self._showing = (bool(running), bool(update))
             if update:
                 want = self._badged[id(want)]
             if want is not getattr(self.icon, "icon", None):

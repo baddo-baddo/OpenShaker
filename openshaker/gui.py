@@ -6,6 +6,7 @@ import json
 import math
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -15,6 +16,10 @@ import traceback
 import webbrowser
 from pathlib import Path
 from tkinter import messagebox, ttk
+
+# Before anything imports numpy: its OpenBLAS otherwise reserves about 30 MB per CPU thread (some 480 MB on 16
+# threads) for matrix products the app never does. The calibration tools do use them, so they keep every core.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 from . import APP_NAME, FEEDBACK_URL, REPO_URL, __version__, config, paths, procs, updater
 from .audio import CHANNEL_CHOICES, AudioOutput, DeviceNotFound, channel_choice
@@ -37,8 +42,52 @@ AUTO_IDLE_S = 300.0           # automatic updates (off by default) wait until no
 AUTO_TICK_S = 30.0            # ... and look again this often while one does
 # parts of the supported games' executable names: one of them running means "not now" (leans towards waiting)
 GAME_EXES = ("forza", "assettocorsa", "acevo", "ac2-win64", "acs.exe", "beamng", "trackmania")
+UI_FONT = "Segoe UI"
+MONO_FONT = "Consolas"
+MARGIN, GROUP_GAP, GAP = 12, 10, 8   # px: around the window, between groups, between controls
+TEXT_KEYS = {"a", "b", "d", "e", "f", "h", "k", "n", "p", "t", "u", "w", "y", "z", "Z", "x", "c", "v"}
+
+
+def accel(*keys: str) -> str:
+    """How a shortcut reads: accel("Shift", "Z") -> "Ctrl+Shift+Z"."""
+    return "+".join(("Ctrl",) + keys)
+
+
+def shortcut(root: tk.Misc, key: str, command) -> None:
+    """Bind Ctrl+key on the whole app. While the focus is in a text field, keys that edit text there
+    (Ctrl+A, Ctrl+Z, ...) are left to the field."""
+    def handler(_event=None):
+        if key in TEXT_KEYS:
+            focus = root.focus_get()
+            if focus is not None and focus.winfo_class() in ("TEntry", "Entry", "Text", "TSpinbox", "Spinbox"):
+                return None
+        command()
+        return "break"
+    root.bind_all(f"<Control-{key}>", handler, add="+")
+
+
+def popup(root: tk.Misc, event, items) -> None:
+    """A right-click menu: items are (label, command[, enabled]) or None for a separator."""
+    m = tk.Menu(root, tearoff=0)
+    for item in items:
+        if item is None:
+            m.add_separator()
+            continue
+        label, command, *rest = item
+        m.add_command(label=label, command=command, state="normal" if (not rest or rest[0]) else "disabled")
+    try:
+        m.tk_popup(event.x_root, event.y_root)
+    finally:
+        m.grab_release()
+
+
+def dialog_keys(win: tk.Toplevel, ok, cancel=None) -> None:
+    """Return = the default button, Esc = Cancel."""
+    win.bind("<Return>", lambda _e: ok())
+    win.bind("<KP_Enter>", lambda _e: ok())
+    win.bind("<Escape>", lambda _e: (cancel or win.destroy)())
 AUTO_QUESTION = "Install updates automatically when no game is running?"
-HAPTICS_OFF_MSG = ("Haptics are switched off: nothing plays, and the game ports are free for other programs. "
+HAPTICS_OFF_MSG = ("Haptics are switched off. Nothing plays, and the game ports are free for other programs. "
                    "Tick Haptics on (here or in the tray menu) to turn them back on.")
 EFFECT_LABELS = {
     "engine": "Engine RPM",
@@ -155,7 +204,7 @@ class ValueBox:
         self.label = ttk.Label(self.frame, textvariable=textvariable, style="Tele.TLabel", width=width,
                                cursor="xterm")
         self.text = tk.StringVar()
-        self.entry = ttk.Entry(self.frame, width=width, font=("Consolas", 10), textvariable=self.text)
+        self.entry = ttk.Entry(self.frame, width=width, font=(MONO_FONT, 10), textvariable=self.text)
         self.text.trace_add("write", self._edited)
         self.edited = False                      # anything typed since the box opened
         self.label.pack(fill="x")
@@ -221,7 +270,7 @@ class ValueBox:
         return "break"
 
 
-SOURCE_LABELS = {"forza": "Forza (UDP)", "beamng": "BeamNG (UDP)", "ace": "Assetto Corsa EVO",
+SOURCE_LABELS = {"forza": "Forza (UDP)", "beamng": "BeamNG (UDP)", "ace": "Assetto Corsa (shared memory)",
                  "trackmania": "Trackmania (Openplanet)", "demo": "Demo"}
 
 
@@ -252,7 +301,7 @@ class App:
         self._lost_at = -1e9
         self._last_status: dict | None = None
         self._tray_tick = 0
-        self._tray_lines = {"state": "Haptics: stopped", "game": "Game: -", "profile": "Profile: -",
+        self._tray_lines = {"state": "Haptics: stopped", "game": "Game: -", "preset": "Preset: -",
                             "output": "Output: -", "error": ""}
         # the Haptics on switch (window and tray): off stops everything and stays off across launches;
         # --no-start turns it off for this launch only. A plain bool: pystray's thread reads it.
@@ -288,6 +337,9 @@ class App:
         self.output_rows: dict = {}
         self._strength_grips: list = []          # the strength sliders' grips (see end_slider_drags)
         self._dropped_typing = False
+        self._undo: list = []                    # Ctrl+Z: strengths, switches and master, newest last
+        self._redo: list = []
+        self._undo_base = None                   # the state the next edit is measured against
 
         root.title(f"{APP_NAME} {__version__}")
         root.minsize(560, 620)
@@ -302,18 +354,23 @@ class App:
             style.theme_use("vista")
         except tk.TclError:
             pass
-        style.configure("Big.TButton", font=("Segoe UI", 11, "bold"), padding=8)
-        style.configure("Big.TLabel", font=("Segoe UI", 11, "bold"))
-        style.configure("Big.TCheckbutton", font=("Segoe UI", 11, "bold"))
-        style.configure("Status.TLabel", font=("Segoe UI", 10))
-        style.configure("Tele.TLabel", font=("Consolas", 10))
-        style.configure("Head.TLabel", font=("Segoe UI", 10, "bold"))
+        style.configure("Big.TButton", font=(UI_FONT, 11, "bold"), padding=8)
+        style.configure("Big.TLabel", font=(UI_FONT, 11, "bold"))
+        style.configure("Big.TCheckbutton", font=(UI_FONT, 11, "bold"))
+        style.configure("Status.TLabel", font=(UI_FONT, 10))
+        style.configure("Tele.TLabel", font=(MONO_FONT, 10))
+        style.configure("Head.TLabel", font=(UI_FONT, 10, "bold"))
+        style.configure("Secondary.TLabel", foreground="#555")
         style.configure("Update.TFrame", background=UPDATE_BG)
-        style.configure("Update.TLabel", background=UPDATE_BG, font=("Segoe UI", 10, "bold"))
-        style.configure("UpdateAsk.TLabel", background=UPDATE_BG, font=("Segoe UI", 10))
+        style.configure("Update.TLabel", background=UPDATE_BG, font=(UI_FONT, 10, "bold"))
+        style.configure("UpdateAsk.TLabel", background=UPDATE_BG, font=(UI_FONT, 10))
 
-        outer = ttk.Frame(root, padding=12)
+        def px(n):
+            return n
+
+        outer = ttk.Frame(root, padding=px(MARGIN))
         outer.pack(fill="both", expand=True)
+        self._outer = outer
 
         # -- the update bar: packed above everything only while an update is available ------------
         self.update_bar = ttk.Frame(outer, style="Update.TFrame", padding=(8, 4))
@@ -353,29 +410,30 @@ class App:
                                                        command=self._restart_if_on)
             self.mode_buttons[value].pack(side="right", padx=pad)
         pre = ttk.Frame(outer)
-        pre.pack(fill="x", pady=(10, 0))
+        pre.pack(fill="x", pady=(px(GROUP_GAP), 0))
         ttk.Label(pre, text="Preset", style="Head.TLabel").pack(side="left")
         self.preset_var = tk.StringVar()
         self.preset_box = ttk.Combobox(pre, textvariable=self.preset_var, state="readonly", width=32,
                                        values=[e["label"] for e in self.presets])
-        self.preset_box.pack(side="left", padx=8)
+        self.preset_box.pack(side="left", padx=px(GAP))
         self.preset_box.bind("<<ComboboxSelected>>", self._preset_picked)
         self.preset_note = tk.StringVar(value="")
-        ttk.Label(pre, textvariable=self.preset_note, foreground="#555").pack(side="left")
+        ttk.Label(pre, textvariable=self.preset_note, style="Secondary.TLabel").pack(side="left")
 
         opts = ttk.Frame(outer)
-        opts.pack(fill="x", pady=(8, 0))
+        opts.pack(fill="x", pady=(px(GAP), 0))
         self.startup_var = tk.BooleanVar(value=self.windows_startup_enabled())
         ttk.Checkbutton(opts, text="Start with Windows (in the tray)", variable=self.startup_var,
                         command=self.toggle_windows_startup).pack(side="left")
 
         self.status_var = tk.StringVar(value="Stopped")
         self.status_label = ttk.Label(outer, textvariable=self.status_var, style="Status.TLabel", wraplength=WRAP_MIN)
-        self.status_label.pack(anchor="w", pady=(8, 0))
+        self.status_label.pack(anchor="w", pady=(px(GAP), 0))
 
         # -- telemetry --------------------------------------------------------------------
         tele = ttk.LabelFrame(outer, text="Telemetry", padding=8)
-        tele.pack(fill="x", pady=(10, 0))
+        tele.pack(fill="x", pady=(px(GROUP_GAP), 0))
+        self.tele_frame = tele
         self.src_var = tk.StringVar(value="no game detected")
         ttk.Label(tele, textvariable=self.src_var, style="Head.TLabel").grid(row=0, column=0, columnspan=4, sticky="w")
         self.tele_vars = {}
@@ -390,8 +448,8 @@ class App:
             self.tele_vars[key] = v
             ttk.Label(cell, textvariable=v, style="Tele.TLabel", width=11).pack(side="left")
         self.sources_var = tk.StringVar(value="")
-        self.sources_label = ttk.Label(tele, textvariable=self.sources_var, foreground="#555", wraplength=WRAP_MIN,
-                                       justify="left")
+        self.sources_label = ttk.Label(tele, textvariable=self.sources_var, style="Secondary.TLabel",
+                                       wraplength=WRAP_MIN, justify="left")
         self.sources_label.grid(row=3, column=0, columnspan=4, sticky="w", pady=(6, 0))
         for c in range(4):                        # a wider window spreads the readouts instead of leaving a gap
             tele.columnconfigure(c, weight=1)
@@ -400,12 +458,13 @@ class App:
 
         # -- output -------------------------------------------------------------------------
         out = ttk.LabelFrame(outer, text="Output", padding=8)
-        out.pack(fill="x", pady=(10, 0))
+        out.pack(fill="x", pady=(px(GROUP_GAP), 0))
+        self.output_frame = out
         ttk.Label(out, text="Level").grid(row=0, column=0, sticky="w")
         self.level_bar = ttk.Progressbar(out, length=260, maximum=60.0)
         self.level_bar.grid(row=0, column=1, sticky="we", padx=8)
-        self.level_var = tk.StringVar(value="-inf dB")
-        ttk.Label(out, textvariable=self.level_var, style="Tele.TLabel", width=10).grid(row=0, column=2, sticky="w")
+        self.level_var = tk.StringVar(value="-inf dBFS")
+        ttk.Label(out, textvariable=self.level_var, style="Tele.TLabel", width=11).grid(row=0, column=2, sticky="w")
         ttk.Label(out, text="Master").grid(row=1, column=0, sticky="w", pady=(6, 0))   # 1.00 = calibrated
         self.master_var = tk.DoubleVar(value=float(cfg["audio"]["master_gain"]))
         self.master_scale = ttk.Scale(out, from_=0.0, to=1.0, variable=self.master_var,
@@ -430,21 +489,24 @@ class App:
         out.columnconfigure(1, weight=1)
 
         # -- effects ----------------------------------------------------------------------------
-        eff = ttk.LabelFrame(outer, text="Effects (enable, strength as % of the calibrated level, live level)",
+        eff = ttk.LabelFrame(outer, text="Effects (100% = the calibrated level)",
                              padding=8)
-        eff.pack(fill="both", expand=True, pady=(10, 0))
+        eff.pack(fill="both", expand=True, pady=(px(GROUP_GAP), 0))
         self.effect_vars = {}
         self.effect_bars = {}
         self.effect_scales = {}
         self.strength_boxes = {}
+        self._effect_checks = {}
         for row, name in enumerate(REGISTRY):
             e_cfg = cfg["effects"].get(name, {})
             en = tk.BooleanVar(value=bool(e_cfg.get("enabled", True)))
             trim = tk.DoubleVar(value=float(e_cfg.get("trim", 1.0)) * 100.0)
             lbl = tk.StringVar(value=f"{trim.get():3.0f}%")
             self.effect_vars[name] = (en, trim, lbl)
-            ttk.Checkbutton(eff, text=EFFECT_LABELS.get(name, name), variable=en,
-                            command=lambda n=name: self._effect_changed(n)).grid(row=row, column=0, sticky="w", pady=1)
+            check = ttk.Checkbutton(eff, text=EFFECT_LABELS.get(name, name), variable=en,
+                                    command=lambda n=name: self._effect_changed(n))
+            check.grid(row=row, column=0, sticky="w", pady=1)
+            self._effect_checks[name] = check
             scale = ttk.Scale(eff, from_=0.0, to=200.0, variable=trim,
                               command=lambda _v, n=name: self._slider_moved(n))
             scale.grid(row=row, column=1, sticky="we", padx=8)
@@ -457,26 +519,27 @@ class App:
             bar.grid(row=row, column=3, sticky="we", padx=(8, 0))
             eff.rowconfigure(row, weight=1)       # a taller window spaces the rows out, not a gap below them
             self.effect_bars[name] = bar
-        self.hint_label = ttk.Label(eff, foreground="#555", wraplength=520,
-                                    text="Click a slider to jump there, or click a number to type one "
-                                         "(Enter or clicking elsewhere applies it, Esc cancels).")
+        self.hint_label = ttk.Label(eff, style="Secondary.TLabel", wraplength=520,
+                                    text="Click a slider to jump there, or click a number to type one.")
         self.hint_label.grid(row=len(REGISTRY), column=0, columnspan=4, sticky="w", pady=(6, 0))
         eff.columnconfigure(1, weight=3)          # a wider window: mostly longer sliders, a little longer bars
         eff.columnconfigure(3, weight=1)
 
         # -- bottom buttons -----------------------------------------------------------------------
         bottom = ttk.Frame(outer)
-        bottom.pack(fill="x", pady=(10, 0))
+        bottom.pack(fill="x", pady=(px(GROUP_GAP), 0))
         ttk.Button(bottom, text="Test tone", command=self.test_tone).pack(side="left")
         self.restart_button = ttk.Button(bottom, text="Restart haptics", command=self.restart_haptics)
-        self.restart_button.pack(side="left", padx=8)
+        self.restart_button.pack(side="left", padx=px(GAP))
         ttk.Button(bottom, text="Reset preset to calibrated", command=self.reset_to_profile).pack(side="right")
-        ttk.Button(bottom, text="Advanced...", command=self.advanced).pack(side="right", padx=8)
+        ttk.Button(bottom, text="Advanced...", command=self.advanced).pack(side="right", padx=px(GAP))
         msg = "Strengths save themselves. A preset becomes active when its game is detected."
         self.msg_var = tk.StringVar(value=msg)
-        ttk.Label(outer, textvariable=self.msg_var, foreground="#555", wraplength=540).pack(anchor="w", pady=(8, 0))
+        ttk.Label(outer, textvariable=self.msg_var, style="Secondary.TLabel", wraplength=540).pack(
+            anchor="w", pady=(px(GAP), 0))
 
         self._select_preset(self.preset_key)
+        self._window_extras()                    # shortcuts, right-click menus, saved size and place
         if cfg.pop("_resave", False):
             self._save_now()                      # config.load dropped copies of defaults; keep the file slim
         self._setup_windows_startup(hidden)
@@ -527,15 +590,15 @@ class App:
             self.start_error = f"{type(exc).__name__}: {exc}"
             self._retry_at = time.monotonic() + self._retry_interval()
             if isinstance(exc, DeviceNotFound):
-                self.start_error = f"{exc} - pick your shaker under Output > Device"
+                self.start_error = f"{exc}. Pick your shaker under Output > Device"
                 self._notify_device_missing()
             if quiet:
-                self.msg_var.set(f"Could not start haptics: {self.start_error} - retrying.")
+                self.msg_var.set(f"Could not start haptics: {self.start_error}. Retrying.")
             else:
                 self.report_error("Could not start haptics", self.start_error)
             return
         self.start_error = ""
-        self.msg_var.set("Running. Drive in the game; strengths can be changed live.")
+        self.msg_var.set("Running. Drive in the game. You can change strengths live.")
         self._sync_preset_note()
 
     def _stop_runtime(self) -> None:
@@ -548,7 +611,7 @@ class App:
         for v in self.tele_vars.values():
             v.set("-")
         self.level_bar["value"] = 0
-        self.level_var.set("-inf dB")
+        self.level_var.set("-inf dBFS")
         for bar in self.effect_bars.values():
             bar["value"] = 0
 
@@ -757,7 +820,7 @@ class App:
                               f"(What's new).", buttons=("news",))
         else:
             updater.log(f"update to {version or '?'} failed; setup started {__version__} again")
-            again = ("It will not be installed automatically again; Update now tries again." if automatic
+            again = ("It will not be installed automatically again. Update now tries again." if automatic
                      else "It will be offered again.")
             self._show_update(f"The update to {target} did not install, so {APP_NAME} {__version__} was "
                               f"started again. {again}", buttons=False)
@@ -831,7 +894,7 @@ class App:
             if auto:
                 return
             self.open_whats_new()                 # a source copy: the release page instead
-            self._show_update(f"This copy runs from source, so it cannot update itself: get "
+            self._show_update(f"This copy runs from source, so it cannot update itself. Get "
                               f"{APP_NAME} {release.version} from the release page.")
             return
         self._update_busy = True                  # before asking: a second click cannot start a second update
@@ -910,7 +973,7 @@ class App:
             updater.discard(verified.path)
             self._update_failed(str(exc))
             return
-        self._show_update(f"Installing {APP_NAME} {release.version}: it closes and comes back by itself in a few "
+        self._show_update(f"Installing {APP_NAME} {release.version}. It closes and comes back by itself in a few "
                           f"seconds.", buttons=False)
         self._installer_watch = (process, time.monotonic())
         self.root.after(2000, self._watch_installer)
@@ -953,7 +1016,7 @@ class App:
         updater.log(f"{'automatic ' if auto else ''}update to {release.version if release else '?'} failed: {error}")
         self._show_update(f"{'Automatic update' if auto else 'Update'} to "
                           f"{release.version if release else 'the new version'} failed: {error}. "
-                          f"Nothing was installed; Update now tries again.")
+                          f"Nothing was installed. Update now tries again.")
 
     # -- automatic updates (updates.auto, off by default) ---------------------------------------
     def updates_auto(self) -> bool:
@@ -975,7 +1038,7 @@ class App:
                              "(Advanced... > Install updates automatically).")
             self._arm_auto()
         else:
-            self.msg_var.set("Updates stay manual: Update now installs them "
+            self.msg_var.set("Updates stay manual. Update now installs them "
                              "(Advanced... > Install updates automatically).")
 
     def _mark_auto_asked(self) -> None:
@@ -1118,6 +1181,13 @@ class App:
             self.msg_var.set(f"Output: {label}. Start with the amplifier turned down and use Test tone.")
 
     # -- presets -------------------------------------------------------------------------------
+    def _preset_label(self, st: dict) -> str:
+        """What is playing, by the name the Preset list shows; a profile that is no preset, by its folder."""
+        entry = next((e for e in self.presets if e["key"] == st.get("preset")), None)
+        if entry is not None:
+            return entry["label"]
+        return Path(st["profile"]).parent.name if st.get("profile") else "defaults"
+
     def _preset(self, key: str) -> dict:
         for entry in self.presets:
             if entry["key"] == key:
@@ -1160,11 +1230,12 @@ class App:
             trim.set(round(float(params.get("trim", 1.0)) * 100.0, 1))
             lbl.set(f"{float(trim.get()):3.0f}%")
         self._sync_preset_note()
+        self._undo_base = self._ui_state()        # showing another preset is not an edit
 
     def _sync_preset_note(self) -> None:
         if self.preset_key == self.active_preset:
             live = "active" if self.is_running() else "loaded"
-            self.preset_note.set(f"({live} - editing changes what you feel now)")
+            self.preset_note.set(f"({live}, editing changes what you feel now)")
         else:
             self.preset_note.set(f"(editing; {self._preset(self.active_preset)['label']} is active)")
 
@@ -1202,6 +1273,7 @@ class App:
 
     def _save_now(self) -> bool:
         self._save_job = None
+        self._commit_undo()
         self.cfg["audio"]["master_gain"] = float(self.master_var.get())
         try:
             config.save_user(self.cfg, self.config_path)
@@ -1213,25 +1285,29 @@ class App:
         return True
 
     def reset_to_profile(self) -> None:
-        """Put the preset being edited back to the level it ships with."""
+        """Put the preset being edited back to the level it ships with. Ctrl+Z brings it back."""
         self._close_box(apply=False)
+        self._commit_undo()
         _gains, enabled = self._bases(self.preset_key)
         for name, (en, trim, _lbl) in self.effect_vars.items():
             en.set(bool(enabled.get(name, True)))
             trim.set(100.0)
             self._effect_changed(name)
-        self.msg_var.set(f"{self._preset(self.preset_key)['label']}: back to 100% (the shipped level).")
+        self._commit_undo()
+        self.msg_var.set(f"{self._preset(self.preset_key)['label']}: back to 100% (the calibrated level). "
+                         f"{accel('Z')} undoes it.")
 
     # -- advanced settings (ports and scales that used to be config.json only) ----------------
     ADVANCED_FIELDS = [
         ("Forza / Horizon Data Out port", ("sources", "forza", "port"), int),
         ("BeamNG OutGauge port", ("sources", "beamng", "port"), int),
         ("BeamNG Motion Sim port (0 = same as OutGauge)", ("sources", "beamng", "motion_port"), int),
-        ("ACE poll rate (Hz)", ("sources", "ace", "poll_hz"), float),
-        ("ACE suspension travel scale (m)", ("sources", "ace", "susp_scale_m"), float),
+        ("Assetto Corsa poll rate (Hz)", ("sources", "ace", "poll_hz"), float),
+        ("Assetto Corsa suspension travel scale (m)", ("sources", "ace", "susp_scale_m"), float),
         ("Trackmania Data Sender port", ("sources", "trackmania", "port"), int),
         ("Forza listen address (0.0.0.0 also takes an Xbox or another PC)", ("sources", "forza", "host"), str),
         ("Output channel", ("audio", "channels"), "channel"),
+        ("Direct oscillator effects (untick for the fitted presets)", ("exact", "enabled"), bool),
         ("Check for updates (asks GitHub once a day)", ("updates", "check"), bool),
         ("Install updates automatically (when no game is running)", ("updates", "auto"), bool),
     ]
@@ -1247,7 +1323,7 @@ class App:
         win.title("Advanced settings")
         win.transient(self.root)
         win.resizable(False, False)
-        frame = ttk.Frame(win, padding=12)
+        frame = ttk.Frame(win, padding=MARGIN)
         frame.pack(fill="both", expand=True)
         entries = []
         for row, (label, path, cast) in enumerate(self.ADVANCED_FIELDS):
@@ -1265,8 +1341,8 @@ class App:
                 ttk.Entry(frame, textvariable=var, width=24).grid(row=row, column=1, sticky="we", padx=(12, 0))
             entries.append((path, cast, var))
         last = len(self.ADVANCED_FIELDS)
-        ttk.Label(frame, text="OK saves these; haptics that are on restart to use them.",
-                  foreground="#555").grid(row=last, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        ttk.Label(frame, text="OK saves these. If the haptics are on, they restart to use them.",
+                  style="Secondary.TLabel").grid(row=last, column=0, columnspan=2, sticky="w", pady=(8, 0))
         btns = ttk.Frame(frame)
         btns.grid(row=last + 1, column=0, columnspan=2, sticky="e", pady=(10, 0))
 
@@ -1292,6 +1368,7 @@ class App:
 
         ttk.Button(btns, text="OK", command=apply).pack(side="right")
         ttk.Button(btns, text="Cancel", command=win.destroy).pack(side="right", padx=(0, 8))
+        dialog_keys(win, ok=apply)                # Return = OK, Esc = Cancel
         win.grab_set()
 
     def _apply_advanced(self, values: list) -> None:
@@ -1317,7 +1394,7 @@ class App:
             self._schedule_update_check(updater.CHECK_DELAY_S)
         self._restart_if_on()
         self.msg_var.set("Advanced settings saved and applied." if self.haptics_on else
-                         "Advanced settings saved; they apply when the haptics are switched on.")
+                         "Advanced settings saved. They apply when the haptics are switched on.")
 
     # -- live tuning --------------------------------------------------------------------------------
     def _close_box(self, apply: bool = True) -> None:
@@ -1342,7 +1419,7 @@ class App:
         value = parse_percent(text)
         if value is None:
             if text.strip():
-                self.msg_var.set(f"'{text.strip()}' is not a number: type a strength from 0 to 200 (%).")
+                self.msg_var.set(f"'{text.strip()}' is not a number. Type a strength from 0 to 200 (%).")
             return False
         pct = round(min(max(value, 0.0), 200.0))
         if not 0.0 <= value <= 200.0:
@@ -1356,7 +1433,7 @@ class App:
         value = parse_percent(text)
         if value is None:
             if text.strip():
-                self.msg_var.set(f"'{text.strip()}' is not a number: type the master level from 0 to 100 (%).")
+                self.msg_var.set(f"'{text.strip()}' is not a number. Type the master level from 0 to 100 (%).")
             return False
         pct = round(min(max(value, 0.0), 100.0))
         if not 0.0 <= value <= 100.0:
@@ -1423,7 +1500,7 @@ class App:
         if st is None:
             starting = not self.start_error
             lines.update({"state": "Haptics: starting..." if starting else "Haptics: NOT running",
-                          "game": "Game: -", "profile": "Profile: -", "output": "Output: -",
+                          "game": "Game: -", "preset": "Preset: -", "output": "Output: -",
                           "error": "" if starting else f"Problem: {self.start_error}"})
             title = f"{APP_NAME} - starting" if starting else f"{APP_NAME} - NOT running"
             if not self.haptics_on:
@@ -1440,8 +1517,8 @@ class App:
                 fps = f" at {src['fps']:.0f} fps" if src else ""
                 paused = " (paused)" if not tele.active else ""
                 lines["game"] = f"Game: {st['game'] or tele.source}{fps}{paused}"
-            prof = Path(st["profile"]).parent.name if st.get("profile") else "defaults"
-            lines["profile"] = f"Profile: {prof}" + (" (chosen by hand)" if st.get("manual_profile") else "")
+            lines["preset"] = (f"Preset: {self._preset_label(st)}"
+                               + (" (chosen by hand)" if st.get("manual_profile") else ""))
             db = st["peak_db"]
             lines["output"] = "Output: silent" if db <= -100 else f"Output: {db:.1f} dBFS"
             bad = st["audio_error"] or next((x["status"] for x in st["sources"] if x["error"]), "")
@@ -1455,10 +1532,10 @@ class App:
         self._refresh_outputs()
         if self.rt is None or not self.rt.running:
             self._last_status = None
-            state = (("Haptics off (--no-start) - Haptics on starts them" if self._no_start else "Haptics off")
+            state = (("Haptics off (--no-start). Haptics on starts them." if self._no_start else "Haptics off")
                      if not self.haptics_on
                      else "Starting..." if not self.start_error
-                     else f"Not running: {self.start_error} - retrying every {self._retry_interval():.0f} s")
+                     else f"Not running: {self.start_error}. Retrying every {self._retry_interval():.0f} s.")
             if self.status_var.get() != state:
                 self.status_var.set(state)
             return
@@ -1467,16 +1544,17 @@ class App:
             self._tele_seen_at = time.monotonic()
         dev = f"{st['device']} @ {st['sr']} Hz, {st['latency_ms']:.0f} ms"
         extra = f", {st['xruns']} dropouts" if st["xruns"] else ""
-        prof = Path(st["profile"]).parent.name if st.get("profile") else "defaults"
         game = st.get("game") or "no game"
-        self.status_var.set(f"Running -> {dev}{extra}   |   {game} -> profile {prof}")
+        self.status_var.set(f"Running: {dev}{extra}")
         if st.get("preset") and st["preset"] != self.active_preset:
             self.active_preset = st["preset"]              # the detected game owns what is playing
             self.rt.profile_changed = False
             self._select_preset(self.active_preset)
             dropped = " The number you were typing was not applied." if self._dropped_typing else ""
             self._dropped_typing = False
-            self.msg_var.set(f"{self._preset(self.active_preset)['label']} preset is active ({game}).{dropped}")
+            label = self._preset(self.active_preset)["label"]
+            where = "" if game == label else f" ({game})"      # the game, where its name is not the preset's
+            self.msg_var.set(f"{label} preset is active{where}.{dropped}")
         elif self.rt.profile_changed:
             self.rt.profile_changed = False
             self._sync_preset_note()
@@ -1508,7 +1586,7 @@ class App:
             self.tele_vars["gvert"].set(f"{tele.accel_vert / g:+.2f}")
         db = st["peak_db"]
         self.level_bar["value"] = max(0.0, 60.0 + db)
-        self.level_var.set("-inf dB" if db <= -100 else f"{db:5.1f} dB")
+        self.level_var.set("-inf dBFS" if db <= -100 else f"{db:5.1f} dBFS")
         for name, bar in self.effect_bars.items():
             bar["value"] = min(1.0, st["levels"].get(name, 0.0))
 
@@ -1558,6 +1636,7 @@ class App:
             pass
 
     def hide_window(self) -> None:
+        self._remember_window()
         self.root.withdraw()
 
     def is_running(self) -> bool:
@@ -1622,10 +1701,10 @@ class App:
         come back by themselves when the device does."""
         device = getattr(getattr(self.rt, "audio", None), "device_name", "") or "The output device"
         self._stop_runtime()
-        self.start_error = f"{device} stopped playing - unplugged or switched off?"
+        self.start_error = f"{device} stopped playing (unplugged or switched off?)"
         self._lost_at = time.monotonic()
         self._retry_at = self._lost_at + LOST_RETRY_SECONDS
-        self.msg_var.set(f"{self.start_error} Retrying; Restart haptics tries again now.")
+        self.msg_var.set(f"{self.start_error}. Retrying. Restart haptics tries again now.")
         if not self.window_visible() and self.tray is not None:
             self.tray.notify(f"{device} stopped playing. {APP_NAME} picks it up again when it is back.")
         self._device_warned = True             # this said it already; no second "not found" toast
@@ -1704,8 +1783,8 @@ class App:
             return
         if answer is None:
             answer = messagebox.askyesno(
-                APP_NAME, f"Start {APP_NAME} with Windows?\n\nIt would wait in the notification area and "
-                "play haptics whenever a supported game sends telemetry. You can change this at any time "
+                APP_NAME, f"Start {APP_NAME} with Windows?\n\nIt would wait in the tray "
+                "and play haptics whenever a supported game sends telemetry. You can change this at any time "
                 "with the Start with Windows box.", parent=self.root)
         try:
             if answer and not autostart.is_enabled():
@@ -1718,6 +1797,7 @@ class App:
 
     def quit_app(self) -> None:
         try:
+            self._remember_window()
             self._save_now()
             self._stop_runtime()
         finally:
@@ -1740,6 +1820,123 @@ class App:
                              once=True)
         else:
             self.quit_app()
+
+
+    # -- keyboard shortcuts, right-click menus, a remembered window -------------------------------------------
+    def _window_extras(self) -> None:
+        root = self.root
+        for key, command in ((",", self.advanced), ("O", self.open_folder), ("h", self.on_close),
+                             ("q", self.quit_app), ("z", self.undo), ("Z", self.redo), ("y", self.redo),
+                             ("e", self.toggle_haptics), ("r", self.restart_haptics), ("t", self.test_tone),
+                             ("1", lambda: self._set_mode("game")), ("2", lambda: self._set_mode("demo")),
+                             ("R", self.reset_to_profile), ("m", root.iconify), ("w", self.on_close)):
+            shortcut(root, {",": "comma"}.get(key, key), command)
+        # right-click: what applies to the row under the pointer (a slider's own right-click jump stays)
+        for name in self.effect_vars:
+            box = self.strength_boxes[name]
+            for widget in (box.label, self.effect_bars[name], self._effect_checks[name]):
+                widget.bind("<Button-3>", lambda e, n=name: self._effect_menu(e, n), add="+")
+        self.master_box.label.bind("<Button-3>", lambda e: popup(root, e, [
+            ("Set Master to 100%", lambda: self._type_master("100"))]), add="+")
+        self.tele_frame.bind("<Button-3>", lambda e: popup(root, e, [("Copy telemetry", self._copy_telemetry)]),
+                             add="+")
+        self._restore_window()
+
+    def _set_mode(self, mode: str) -> None:
+        if self.mode.get() != mode:
+            self.mode.set(mode)
+            self._restart_if_on()
+
+    def _copy_telemetry(self) -> None:
+        text = self.src_var.get() + "\n" + "  ".join(f"{k}: {v.get()}" for k, v in self.tele_vars.items())
+        self.root.clipboard_clear()
+        self.root.clipboard_append(text)
+
+    # Ctrl+Z / Ctrl+Y: the edited preset's switches and strengths, and the master level
+    def _ui_state(self):
+        if not hasattr(self, "master_var"):
+            return None
+        return (self.preset_key, round(float(self.master_var.get()), 4),
+                tuple((n, bool(en.get()), round(float(tr.get()), 1)) for n, (en, tr, _l) in self.effect_vars.items()))
+
+    def _commit_undo(self) -> None:
+        """Turn what changed since the last step into one undo step (a whole slider drag is one)."""
+        now, base = self._ui_state(), self._undo_base
+        if now is None:
+            return
+        if base is None or base[0] != now[0]:
+            self._undo_base = now
+            return
+        if now != base:
+            self._undo.append(base)
+            del self._undo[:-50]
+            self._redo.clear()
+            self._undo_base = now
+
+    def undo(self) -> None:
+        self._close_box()
+        self._commit_undo()
+        if self._undo:
+            self._redo.append(self._ui_state())
+            self._restore_state(self._undo.pop(), "Undone")
+
+    def redo(self) -> None:
+        self._close_box()
+        self._commit_undo()
+        if self._redo:
+            self._undo.append(self._ui_state())
+            self._restore_state(self._redo.pop(), "Redone")
+
+    def _restore_state(self, state, word: str) -> None:
+        key, master, effects = state
+        if key != self.preset_key:
+            self._select_preset(key)
+        for name, on, trim in effects:
+            en, tr, _lbl = self.effect_vars[name]
+            if (bool(en.get()), round(float(tr.get()), 1)) != (on, trim):
+                en.set(on)
+                tr.set(trim)
+                self._effect_changed(name)
+        if round(float(self.master_var.get()), 4) != master:
+            self.master_var.set(master)
+            self._master_changed(None)
+        self._undo_base = self._ui_state()
+        self.msg_var.set(f"{word}: {self._preset(self.preset_key)['label']}.")
+
+    def _effect_menu(self, event, name: str) -> None:
+        en, _tr, _lbl = self.effect_vars[name]
+        label = EFFECT_LABELS.get(name, name)
+
+        def toggle() -> None:
+            en.set(not en.get())
+            self._effect_changed(name)
+
+        popup(self.root, event, [
+            (f"Turn {label} {'off' if en.get() else 'on'}", toggle),
+            (f"Set {label} to 100%", lambda: self._type_strength(name, "100")),
+            None,
+            (f"Undo ({accel('Z')})", self.undo),
+            ("Reset preset to calibrated", self.reset_to_profile),
+        ])
+
+    # the window comes back where and as big as it was
+    def _remember_window(self) -> None:
+        try:
+            if self.root.state() == "normal" and not bool(self.root.attributes("-fullscreen")):
+                self.cfg.setdefault("window", {})["geometry"] = self.root.geometry()
+        except tk.TclError:
+            pass
+
+    def _restore_window(self) -> None:
+        geo = str((self.cfg.get("window") or {}).get("geometry") or "")
+        m =re.fullmatch(r"(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)", geo)
+        if not m:
+            return
+        w, h, x, y = int(m[1]), int(m[2]), int(m[3].lstrip("+")), int(m[4].lstrip("+"))
+        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        w, h = min(max(w, 560), sw), min(max(h, 620), sh)
+        on_screen = 0 <= x <= sw - 100 and 0 <= y <= sh - 100     # a monitor that is gone: centre instead
+        self.root.geometry(f"{w}x{h}" + (f"+{x}+{y}" if on_screen else ""))
 
 
 def ensure_tcl() -> None:
@@ -1855,7 +2052,7 @@ def main(argv=None) -> int:
         if single_instance.signal_existing():  # already running: raise its window and leave
             return 0
         _startup_failure(
-            f"{APP_NAME} could not start: another copy seems to be running but does not answer, or another "
+            f"{APP_NAME} could not start. Another copy seems to be running but does not answer, or another "
             f"program is using its local port {single_instance.PORT}.\n\nQuit {APP_NAME} from the tray, or end "
             f"OpenShaker.exe in Task Manager, and start it again.")
         return 1

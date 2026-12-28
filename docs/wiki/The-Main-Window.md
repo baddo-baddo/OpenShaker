@@ -6,7 +6,7 @@ Every control in the OpenShaker window, from top to bottom.
 
 ![The OpenShaker window while Forza Horizon 5 is driving: Haptics on, the Forza Horizon 5 preset, the status line, live telemetry, the output level, Master and device, and the 14 effect rows](../images/window.png)
 
-The window is titled **OpenShaker** and its version, for example **OpenShaker 1.0.1**. The sections below go through it from top to bottom.
+The title of the window is **OpenShaker** and its version, for example **OpenShaker 1.1.0**. The window opens with the dimensions and the position that it had when you closed it. The sections that follow tell you about the window from top to bottom. The [keyboard shortcuts](#keyboard-shortcuts-undo-and-right-click-menus) are at the end of the page.
 
 ## Update bar
 
@@ -20,7 +20,7 @@ The bold **Haptics on** checkbox at the top left is the main switch.
 
 - **Ticked:** OpenShaker opens your shaker's audio output and listens for games.
 - **Unticked:** everything stops. The shaker's audio stream closes, the game listeners close, and the game ports are free for other programs. The message line says:
-  > Haptics are switched off: nothing plays, and the game ports are free for other programs. Tick Haptics on (here or in the tray menu) to turn them back on.
+  > Haptics are switched off. Nothing plays, and the game ports are free for other programs. Tick Haptics on (here or in the tray menu) to turn them back on.
 - **The off state is remembered.** If you switch the haptics off, they stay off the next time OpenShaker starts, including when it starts with Windows. When it starts hidden in the tray, the signs are the grey tray icon, the tooltip "OpenShaker - haptics off" and the tray menu line "Haptics: off".
 - This checkbox and the **Haptics on** item in the tray menu are the same switch and always match.
 - If switching on fails, an error dialog appears. If the window is hidden, you get a tray notification instead.
@@ -56,13 +56,13 @@ This frame shows what the app is receiving.
   - Once data arrives: the source, frames per second and, in Demo, the current scene. For example `Forza (UDP)  60 fps`.
   - `(paused)` means the game says you are not driving right now: a menu, a pause or a respawn.
 - **Eight readouts:** RPM (current/max), Gear (`R`, `N` or a number), Speed (km/h), Throttle %, Brake %, and G long, G lat and G vert (in g, with a sign).
-- **Sources line:** every game listener and what it is doing, one per line (long lines wrap at the window's width). For example `Forza (UDP): listening on UDP 5555`, `BeamNG (UDP): OutGauge + Motion Sim`, `Assetto Corsa EVO: waiting for Assetto Corsa EVO`, or `Trackmania (Openplanet): waiting for Openplanet Data Sender on 127.0.0.1:28765 (...)`. In Demo mode it just says `Demo: starting`, which is normal.
+- **Sources line:** every game listener and what it is doing, one per line (long lines wrap at the window's width). For example `Forza (UDP): listening on UDP 5555`, `BeamNG (UDP): OutGauge + Motion Sim`, `Assetto Corsa (shared memory): waiting for an Assetto Corsa game`, or `Trackmania (Openplanet): waiting for Openplanet Data Sender on 127.0.0.1:28765 (...)`. In Demo mode it just says `Demo: starting`, which is normal.
 
 Data more than 1 second old counts as gone, and every effect fades out. If two games send at the same time, the newest data wins.
 
 ## Output: Level, Master and Device
 
-**Level** shows the loudest point of what is being sent to the shaker, from -60 dB to 0 dB. `-inf dB` means silence. Near 0 dB the output limiter is working (see [Safety](Safety.md)).
+**Level** shows the loudest point of what is being sent to the shaker, from -60 dBFS to 0 dBFS. `-inf dBFS` means silence. Near 0 dBFS the output limiter is working (see [Safety](Safety.md)).
 
 **Master** is one volume control for everything.
 - It runs from **0 to 100 %**. **100 % is the calibrated level** and the default.
@@ -76,7 +76,7 @@ Data more than 1 second old counts as gone, and every effect fades out. If two g
   - `(Windows default output)` comes first;
   - then every output Windows offers in shared mode (WASAPI first, then DirectSound, then MME), without duplicates;
   - a saved device that is unplugged right now stays in the list.
-- **On a new install the device is "ButtKicker".** Any output with "ButtKicker" in its name is found automatically. With another shaker you'll see "output device 'ButtKicker' is not connected - pick your shaker under Output > Device" until you pick it.
+- **On a new install the device is "ButtKicker".** Any output with "ButtKicker" in its name is found automatically. With another shaker you'll see "output device 'ButtKicker' is not connected. Pick your shaker under Output > Device" until you pick it.
 - **A named device never falls back** to a different output. If your shaker is missing, nothing plays, rather than your speakers shaking. Only `(Windows default output)` follows Windows. That can mean your speakers after the shaker is unplugged.
 - When you pick a device, OpenShaker saves it and restarts the haptics if they are on. If they are running after that, the message line says "Output: *&lt;device&gt;*. Start with the amplifier turned down and use Test tone."
 
@@ -84,7 +84,7 @@ Data more than 1 second old counts as gone, and every effect fades out. If two g
 
 ![The Effects panel: one row per effect with its on/off box, strength slider, percentage and live bar](../images/effects_panel.png)
 
-The frame "Effects (enable, strength as % of the calibrated level, live level)" has one row for each of the [14 effects](Effects-Overview.md), in the same order in every preset. Each row has:
+The frame "Effects (100% = the calibrated level)" has one row for each of the [14 effects](Effects-Overview.md), in the same order in every preset. Each row has:
 
 1. **A checkbox** that turns the effect on or off for this preset.
 2. **A strength slider from 0 to 200 %.** 100 % is the calibrated level that ships with the preset. Clicking anywhere on the track jumps there and follows the mouse. You can also drag the knob.
@@ -99,9 +99,10 @@ Good to know:
   - For one-shot effects (gear shift, collisions, bump thumps, landings) the bar includes the strength, so at 0 % it stays empty.
   - The Suspension bumps bar shows bumps and fine texture, not the continuous road bed. In the Forza games and Assetto Corsa EVO it stays nearly empty while the road bed plays.
   - An unticked effect's bar freezes at its last value.
+  - For an effect played by [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects), the bar shows the intensity that the game data gives to the effect, independent of your strength setting (including one-shot effects). The engine bar reads full while the engine tone runs. When an effect stops, its bar decays to empty in approximately 0.2 seconds.
 - **Some effects can't be raised with the slider** in some games, because the preset ships them at zero (0 × any strength is still 0). See [Why some effects are silent](Effects-Overview.md#why-some-effects-are-silent).
 
-Under the rows a hint reads: "Click a slider to jump there, or click a number to type one (Enter or clicking elsewhere applies it, Esc cancels)."
+Below the rows, a hint shows: "Click a slider to jump there, or click a number to type one." Enter or a click in a different position applies the number that you typed. Esc cancels it.
 
 ## Buttons along the bottom
 
@@ -115,8 +116,9 @@ Under the rows a hint reads: "Click a slider to jump there, or click a number to
 
 **Advanced...** opens [Advanced settings](Advanced-Settings.md).
 
-**Reset preset to calibrated** puts the preset on screen back to its shipped levels and switches; see
+**Reset preset to calibrated** puts the preset on screen back to its calibrated levels and switches. Refer to
 [Going back to the calibrated levels](Presets-and-Strengths.md#going-back-to-the-calibrated-levels).
+Ctrl+Z undoes it.
 
 The **Open settings folder** item is only in the tray menu, not in the window.
 
@@ -124,9 +126,9 @@ The **Open settings folder** item is only in the tray menu, not in the window.
 
 The grey line at the bottom explains what just happened. Its default text is "Strengths save themselves. A preset becomes active when its game is detected." Other messages include:
 
-- "Running. Drive in the game; strengths can be changed live."
-- "Could not start haptics: ... - retrying."
-- "*&lt;device&gt;* stopped playing - unplugged or switched off? Retrying; Restart haptics tries again now."
+- "Running. Drive in the game. You can change strengths live."
+- "Could not start haptics: .... Retrying."
+- "*&lt;device&gt;* stopped playing (unplugged or switched off?). Retrying. Restart haptics tries again now."
 - "Could not save settings: ..."
 - "(no tray icon: ...)" when the tray packages are missing, which only a copy run from source can lack.
 
@@ -139,6 +141,30 @@ If there is no tray icon (the `--no-tray` option, or running from source without
 ## Runs only once
 
 Starting OpenShaker again just brings the running copy's window to the front. It uses a private local connection (port 49731 on this PC only), which is not reachable from the network and causes no firewall prompt.
+
+## Keyboard shortcuts, undo and right-click menus
+
+Since version 1.1.0. The shortcuts operate while the OpenShaker window has the keyboard focus.
+
+| Shortcut | Function |
+|---|---|
+| Ctrl+Z | Undo the last change to a strength, an on/off box, Master or **Reset preset to calibrated** |
+| Ctrl+Y or Ctrl+Shift+Z | Redo |
+| Ctrl+E | Haptics on / off |
+| Ctrl+R | Restart haptics |
+| Ctrl+T | Test tone |
+| Ctrl+1, Ctrl+2 | Games, Demo |
+| Ctrl+Shift+R | Reset preset to calibrated |
+| Ctrl+, | Advanced... |
+| Ctrl+Shift+O | Open the settings folder |
+| Ctrl+M | Minimise the window |
+| Ctrl+W or Ctrl+H | Close the window (it goes to the tray, as with the **X** button) |
+| Ctrl+Q | Quit (stop OpenShaker) |
+
+- **Undo** keeps the last 50 steps. A full slider drag is one step. Undo and redo apply to the preset in which you made the change. OpenShaker erases the steps when it stops.
+- While you type in a number box, Ctrl+Z, Ctrl+Y, Ctrl+A and the other text keys operate in the box only.
+- **Right-click** the name, the number or the live bar of an effect to open a small menu. With the menu, you can set the effect to on or off, set it to 100 %, undo, and reset the preset. A right-click on a slider moves the slider to that position, as before.
+- Right-click the Master number to set it to 100 %. Right-click an empty part of the Telemetry frame to copy the readouts as text.
 
 ---
 

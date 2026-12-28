@@ -4,6 +4,8 @@
 
 Setting up BeamNG.drive's two built-in data protocols, what each effect does in it, and what is still different from HaptiConnect.
 
+> **Since version 1.1.0**, most effects in this game use [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects) by default. The effect details and known limits on this page describe the 1.0 fitted preset, which plays the remaining effects (and all effects when you untick **Advanced... > Direct oscillator effects**).
+
 ## Setup
 
 1. In BeamNG.drive, open **Options > Other**.
@@ -54,7 +56,7 @@ If one of the two stops arriving, OpenShaker drops it after half a second (OutGa
 ## Tips and quirks
 
 - **If you play BeamNG, set your amplifier with it.** Most of the time it plays close to the Test tone level.
-- **Port 4444 must be free.** If another program (HaptiConnect or SimHub, for example) is using it, the status reads "cannot bind UDP … is HaptiConnect, SimHub or another tool using it?".
+- **Port 4444 must be free.** If another program (HaptiConnect or SimHub, for example) is using it, the status reads "cannot bind UDP … Is HaptiConnect, SimHub or another tool using it?".
 - **BeamNG's OutGauge and Motion Sim don't report pauses**, so the window doesn't show "(paused)" for BeamNG. The effects go quiet one second after data stops arriving.
 - If crashes never register, or register all the time, you can scale the acceleration with `sources.beamng.accel_scale` in `%APPDATA%\OpenShaker\config.json`. This is for advanced users.
 - If you run OpenShaker from source, you can check a recorded drive with `python -m openshaker.beamng_check`. See [CALIBRATION.md](../CALIBRATION.md#tuning-a-game-from-your-own-drive-no-hapticonnect).

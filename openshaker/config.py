@@ -17,6 +17,9 @@ DEFAULTS = {
                 "auto_asked": False,  # the update bar's one-time question was answered (or Update now / Skip)
                 "auto_done": "",     # the version an automatic update is installing: the new one says so once
                 "auto_failed": ""},  # an automatic update to this version failed: only Update now tries it again
+    # the "exact" voice model (exact.py) plays the games it knows; False = the fitted profiles play everything.
+    # slider: "strength" = the 0-200 % strength is the model's own S (100 % = 0.5); "gain" = a plain volume
+    "exact": {"enabled": True, "slider": "strength"},
     "presets": {},                   # per-profile user strengths: {key: {"effects": {name: {trim, enabled}}}}
     "profile": None,                 # fallback profile.json (optional); per-game profiles below take precedence
     "profiles": {                    # profile to use for each detected game (auto-switching)
@@ -24,8 +27,11 @@ DEFAULTS = {
         "forza_horizon5": "profiles/forza_horizon/profile.json",   # FH5 (324-byte Horizon packets)
         "forza_horizon6": "profiles/forza_horizon/profile.json",   # FH6 sends the same layout
         "ace": "profiles/ace/profile.json",                           # its own since 2026-09-18
+        "acc": "profiles/ace/profile.json",                           # Competizione: EVO's layout and profile
+        "assetto_corsa": "profiles/ace/profile.json",                 # the original: the same, basic effects
         "beamng": "profiles/beamng/profile.json",
         "trackmania": "profiles/trackmania/profile.json",            # no HaptiConnect reference exists
+        "generic": "profiles/generic/profile.json",                  # any other game: untuned (GENERIC_KEY)
     },
     "game_processes": {              # FH5 and FH6 are identical on the wire; the exe tells them apart
         "forza": "forza_gaming.desktop",
@@ -111,7 +117,7 @@ def _cleanup_done(user: dict) -> set:
 
 # Blocks config.json holds only where they differ from DEFAULTS. A copy of a default would freeze it:
 # a later release that changes the default (a port, a rate) would never reach that user.
-USER_BLOCKS = ("audio", "sources", "profiles", "game_processes", "updates")
+USER_BLOCKS = ("audio", "sources", "profiles", "game_processes", "updates", "exact")
 
 
 def _diff(value, default):
@@ -165,14 +171,18 @@ def _merge(base: dict, override: dict) -> dict:
     return out
 
 
+GENERIC_KEY = "generic"       # the preset for a game without a profile of its own (runtime._auto_profile)
 GAME_LABELS = {
     "forza": "Forza Motorsport",
     "forza_horizon5": "Forza Horizon 5",
     "forza_horizon6": "Forza Horizon 6",
     "forza_horizon": "Forza Horizon",          # only seen in configs written before the two were split
     "ace": "Assetto Corsa EVO",
+    "acc": "Assetto Corsa Competizione",
+    "assetto_corsa": "Assetto Corsa",
     "beamng": "BeamNG.drive",
     "trackmania": "Trackmania",
+    GENERIC_KEY: "Other games (untuned)",
     "demo": "Demo",
 }
 
@@ -599,6 +609,8 @@ def save_user(cfg: dict, path: str | Path) -> dict:
     else:
         user.pop("haptics_on", None)                 # on is the default: nothing to keep
     user["presets"] = copy.deepcopy(cfg.get("presets") or {})   # strengths live per preset now
+    if isinstance(cfg.get("window"), dict):           # the window's size, place and View choices
+        user["window"] = copy.deepcopy(cfg["window"])
     effects = user.setdefault("effects", {})
     for name in list(effects):
         entry = effects[name]

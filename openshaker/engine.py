@@ -1,6 +1,7 @@
 """Mixes all effects into one mono stream, driven by whichever source is currently live."""
 from __future__ import annotations
 
+from collections import deque
 import math
 import time
 import zlib
@@ -59,7 +60,11 @@ class PeakLimiter:
     Each block's gain target is ceiling / the block's peak, known when the block starts; the audio runs
     `delay` samples behind the gain, so the gain is already falling ~1.3 ms before a burst. The fall is a
     linear ramp over `attack` samples, clamped per sample so nothing passes the ceiling; the rise is a
-    linear-gain ramp of `release` gain units per second, never above what the rest of the block allows.
+    linear ramp, never above what the rest of the block allows. Its rate is `release` per second of the
+    OUTPUT level: the gain rises by release x (ceiling / the block's input peak) per second. For a mix near
+    the ceiling that is `release` gain units per second; for one far above it (the exact model at full
+    strength is ~30 dB over) the gain sits near 0.03 and recovers in proportion, as the recordings do,
+    instead of snapping back in a few milliseconds.
     So a loud burst ducks everything else in the mix by the same factor and it comes back over ~0.5 s -
     the soft clipper used before bent every sample above 0.9 and never ducked. Below the ceiling the
     output is the input, `delay` samples late. It lives in this module because the calibration tools'
@@ -72,11 +77,12 @@ class PeakLimiter:
     RELEASE = 0.853              # linear gain per second back up (0 -> 1 in 1.17 s; median of 6 recoveries)
 
     def __init__(self, sr: int, block: int = 480, ceiling: float = CEILING, delay: int = DELAY,
-                 attack: int = ATTACK, release: float = RELEASE) -> None:
+                 attack: int = ATTACK, release: float = RELEASE, proportional: bool = True) -> None:
         self.ceiling = float(ceiling)
         self.block = max(1, int(block))
         self.attack = max(1, int(attack))
         self.step = float(release) / float(sr)               # gain per sample
+        self.proportional = bool(proportional)                # False: the old absolute release (for comparisons)
         self.gain = 1.0                                       # carried across blocks and calls
         self.line = np.zeros(max(0, int(delay)), dtype=np.float64)   # the delayed samples still owed
         self._i = np.arange(1, self.block + 1, dtype=np.float64)
@@ -107,9 +113,10 @@ class PeakLimiter:
                 np.minimum(ramp, req[:k], out=g[:k])
                 g0 = float(ramp[-1])
             if k < m:                                                 # release: up at `step` per sample, capped
+                step = self.step * (target if self.proportional else 1.0)   # per second of output level
                 i = self._i[:m - k]
-                v = np.minimum.accumulate(np.minimum(np.minimum(cap[k:], 1.0) - self.step * i, g0))
-                np.minimum(v + self.step * i, 1.0, out=g[k:])
+                v = np.minimum.accumulate(np.minimum(np.minimum(cap[k:], 1.0) - step * i, g0))
+                np.minimum(v + step * i, 1.0, out=g[k:])
             y[s:s + m] = seg * g
             self.gain = float(g[-1])
         return y
@@ -124,6 +131,21 @@ class HapticEngine:
         self.sources = sources
         self.stale_after = stale_after
         self.effects = build_effects(cfg.get("effects", {}), sr)
+        # the optional "exact" voice model (exact.py): off unless config says exact.enabled; with it off
+        # nothing below touches it and the output is what it always was
+        self._exact_on = (cfg.get("exact") or {}).get("enabled") is True
+        self._exact_slider = str((cfg.get("exact") or {}).get("slider") or "strength")
+        self._exact_grid = int((cfg.get("exact") or {}).get("grid") or 0)     # offline scoring may ask for 1024
+        self._frames: deque = deque()            # every frame a source published since the last block
+        self.exact_dropped = 0                   # frames dropped because that queue overflowed (status())
+        self.exact_late = 0                      # live frames older than the fixed delay when their block came
+        self.exact_late_ms = 0.0                 # ... and the worst of them, in ms past the delay
+        if self._exact_on:
+            for s in sources:
+                if hasattr(s, "taps"):
+                    s.taps[:] = [self._on_frame]      # one engine per source: a rebuilt engine takes over
+        self._effects_cfg = cfg.get("effects", {})
+        self.exact = None
         if seed is not None:                       # offline renders only; live play stays random
             seed_effects(self.effects, seed)
         self.master = float(cfg.get("audio", {}).get("master_gain", 0.8))
@@ -134,6 +156,32 @@ class HapticEngine:
         self.peak = 0.0
         self.blocks = 0
         self.tone: Optional[TestTone] = None
+
+    def _on_frame(self, tele: Telemetry) -> None:
+        """A source's thread: queue the frame for the next audio block. Bounded: the oldest go first."""
+        from .exact import QUEUE_FRAMES
+        if len(self._frames) >= QUEUE_FRAMES:
+            try:
+                self._frames.popleft()
+                self.exact_dropped += 1
+            except IndexError:
+                pass
+        self._frames.append(tele)
+
+    def _new_frames(self, tele: Telemetry) -> list:
+        """Every frame of the sending game since the last block, in arrival order. A source without the
+        frame tap (a test stand-in) gives just its newest frame, as before."""
+        frames = []
+        while self._frames:
+            try:
+                f = self._frames.popleft()
+            except IndexError:
+                break
+            if f.source == tele.source:
+                frames.append(f)
+        if frames:
+            return frames
+        return [tele] if (tele.source, tele.seq) != self.last_key else []
 
     def pick(self) -> Optional[Telemetry]:
         best, best_t = None, -math.inf
@@ -148,9 +196,46 @@ class HapticEngine:
     def render(self, n: int) -> np.ndarray:
         tele = self.pick()
         self.current = tele
+        model = None
+        if self._exact_on:
+            from . import exact
+            model = self.exact = exact.model_for(tele, self.sr, self._effects_cfg, self.exact, self._exact_slider,
+                                                 self._exact_grid)
+            if model is None:
+                self._frames.clear()           # a game the model does not play: nothing to keep
+            # the game stopped sending: every voice stops. Only on the live clock: an offline render
+            # (stale_after = inf) carries drive time in tele.t, which says nothing about now.
+            if model is not None and math.isfinite(self.stale_after) and time.perf_counter() - tele.t > exact.STALE_S:
+                model.stop_all()
         if tele is None:
             self.prev = None
             self.last_key = None
+        elif model is not None:
+            # every frame since the last block, in order. Live, each takes effect a fixed LIVE_DELAY_BLOCKS
+            # after it arrived, at the matching sample of this block, so the delay does not depend on where
+            # in the block interval the frame came. Offline (drive time in tele.t) they apply at the block start.
+            live = math.isfinite(self.stale_after)
+            now = time.perf_counter()
+            delay = exact.LIVE_DELAY_BLOCKS * n / self.sr
+            for frame in self._new_frames(tele):
+                prev = self.prev if self.prev is not None and self.prev.source == frame.source else None
+                dt = (frame.t - prev.t) if prev is not None else 0.0
+                offset = int(round((frame.t + delay - now) * self.sr)) if live else 0
+                if offset < 0:                     # the audio callback came late (or the source's thread did)
+                    self.exact_late += 1
+                    self.exact_late_ms = max(self.exact_late_ms, -offset * 1000.0 / self.sr)
+                try:
+                    model.schedule(frame, prev, dt, min(max(offset, 0), n - 1))
+                except Exception as exc:
+                    self.effect_error = f"exact: {type(exc).__name__}: {exc}"
+                for e in self.effects:             # what the model does not play for this game: the profile
+                    if e.enabled and e.name not in model.covered:
+                        try:
+                            e.on_frame(frame, prev, dt)
+                        except Exception as exc:
+                            self.effect_error = f"{e.name}: {type(exc).__name__}: {exc}"
+                self.prev = frame
+                self.last_key = (frame.source, frame.seq)
         else:
             key = (tele.source, tele.seq)
             if key != self.last_key:
@@ -165,9 +250,20 @@ class HapticEngine:
                             self.effect_error = f"{e.name}: {type(exc).__name__}: {exc}"
                 self.prev = tele
                 self.last_key = key
-        out = np.zeros(n, dtype=np.float32)
+        if model is not None:
+            try:
+                out = model.render(n)
+                for e in self.effects:             # the live bars of what the model plays
+                    if e.name in model.covered:
+                        e.level = model.levels.get(e.name, 0.0)
+            except Exception as exc:               # a frame the rules choke on must not stop the audio
+                self.effect_error = f"exact: {type(exc).__name__}: {exc}"
+                model.events.clear()
+                out = np.zeros(n, dtype=np.float32)
+        else:
+            out = np.zeros(n, dtype=np.float32)
         for e in self.effects:
-            if not e.enabled:
+            if not e.enabled or (model is not None and e.name in model.covered):
                 continue
             try:
                 y = e.render(n, tele)

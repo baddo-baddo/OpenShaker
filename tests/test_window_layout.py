@@ -3,6 +3,7 @@ Trackmania's "waiting for Openplanet Data Sender ..." line the window used to op
 import shutil
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -29,7 +30,7 @@ class LongLinesRuntime(FakeRuntime):
         st.update(device="Speakers (2- ButtKicker PRO) [Windows WASAPI]", latency_ms=20.0, game="Forza Horizon 5",
                   profile="profiles/forza_horizon/profile.json",
                   sources=[source("forza", "listening on UDP 5555"), source("beamng", "listening on UDP 4444"),
-                           source("ace", "waiting for Assetto Corsa EVO"), source("trackmania", LONG_TM)])
+                           source("ace", "waiting for an Assetto Corsa game"), source("trackmania", LONG_TM)])
         return st
 
 
@@ -58,9 +59,9 @@ class WindowWidthTests(unittest.TestCase):
         root, app = self.window()
         self.assertEqual(app.sources_var.get().splitlines(),
                          ["Forza (UDP): listening on UDP 5555", "BeamNG (UDP): listening on UDP 4444",
-                          "Assetto Corsa EVO: waiting for Assetto Corsa EVO", f"Trackmania (Openplanet): {LONG_TM}"],
+                          "Assetto Corsa (shared memory): waiting for an Assetto Corsa game", f"Trackmania (Openplanet): {LONG_TM}"],
                          "one game per line")
-        self.assertIn("Forza Horizon 5", app.status_var.get())
+        self.assertTrue(app.status_var.get().startswith("Running: "), app.status_var.get())
         self.assertLess(root.winfo_reqwidth(), 1000, "the long Trackmania line no longer sets the width")
         for label in (app.status_label, app.sources_label):
             self.assertLessEqual(label.winfo_reqwidth(), root.winfo_reqwidth())
@@ -75,6 +76,70 @@ class WindowWidthTests(unittest.TestCase):
         wide = int(str(app.sources_label.cget("wraplength")))
         self.assertGreater(wide, narrow, "a wider window wraps later")
         self.assertEqual(wide, int(str(app.status_label.cget("wraplength"))))
+
+
+class PlayingRuntime(LongLinesRuntime):
+    """A game is playing: its preset, its name and an output level."""
+
+    preset, game = "forza_horizon5", "Forza Horizon 5"
+
+    def status(self):
+        st = super().status()
+        st.update(preset=PlayingRuntime.preset, game=PlayingRuntime.game, peak_db=-12.34)
+        return st
+
+
+class OneNameTests(unittest.TestCase):
+    """One thing has one name in the window and in the tray (2026-12-21): the tray named the preset by its
+    profile folder and the level in another unit, the message gave the game's name twice, and the reader
+    of all three Assetto Corsa games was labelled with one of them."""
+
+    window = WindowWidthTests.window
+
+    def setUp(self):
+        WindowWidthTests.setUp(self)
+        gui.Runtime = PlayingRuntime
+        PlayingRuntime.preset, PlayingRuntime.game = "forza_horizon5", "Forza Horizon 5"
+
+    def test_the_message_names_the_game_only_where_it_is_not_the_presets_name(self):
+        root, app = self.window()
+        self.assertEqual(app.msg_var.get(), "Forza Horizon 5 preset is active.")
+        PlayingRuntime.preset, PlayingRuntime.game = "forza", "Forza (Sled)"
+        app._refresh()
+        self.assertEqual(app.msg_var.get(), "Forza Motorsport preset is active (Forza (Sled)).")
+
+    def test_the_level_has_the_same_unit_in_the_window_and_the_tray(self):
+        root, app = self.window()
+        self.assertEqual(app.level_var.get(), "-12.3 dBFS")
+        shown = []
+        app.tray = types.SimpleNamespace(active=True, refresh=lambda title, running, lines: shown.append(lines))
+        try:
+            app._refresh_tray(force=True)
+        finally:
+            app.tray = None
+        self.assertIn("Output: -12.3 dBFS", shown[-1])
+
+    def test_the_tray_names_the_preset_as_the_preset_list_does(self):
+        root, app = self.window()
+        shown = []
+        app.tray = types.SimpleNamespace(active=True, refresh=lambda title, running, lines: shown.append(lines))
+        try:
+            app._refresh_tray(force=True)
+        finally:
+            app.tray = None
+        self.assertIn("Preset: Forza Horizon 5", shown[-1])
+        self.assertEqual([line for line in shown[-1] if "forza_horizon" in line or "Profile" in line], [],
+                         "no folder name, and the word the window uses")
+        self.assertEqual(app._preset_label({"preset": None, "profile": "somewhere/my_car/profile.json"}), "my_car",
+                         "a profile that is no preset keeps its folder's name")
+        self.assertEqual(app._preset_label({"preset": None, "profile": None}), "defaults")
+
+    def test_the_assetto_corsa_reader_is_not_named_after_one_game(self):
+        from openshaker.sources import ace
+        self.assertEqual(gui.SOURCE_LABELS["ace"], "Assetto Corsa (shared memory)")
+        self.assertEqual(set(ace.KIND_STATUS.values()),
+                         {"Assetto Corsa EVO", "Assetto Corsa Competizione", "Assetto Corsa"},
+                         "once a game is found, the line names that game")
 
 
 if __name__ == "__main__":

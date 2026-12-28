@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Game haptics for ButtKicker and other bass shakers.</b><br>
-  <i>by baddo &amp; Claude</i>
+  <i>by baddo &amp; Gemini</i>
 </p>
 
 <p align="center">
@@ -17,12 +17,13 @@
 </p>
 
 <p align="center">
-  <a href="docs/HOW_IT_WAS_TUNED.md"><img src="docs/images/hapticonnect_vs_openshaker.png" width="49%" alt="Spectrograms of HaptiConnect's recorded output and OpenShaker's on the same Forza Motorsport lap, never used for tuning: the same engine sweeps, gear shifts and bumps, 0.2 dB apart in loudness"></a>
+  <a href="docs/HOW_IT_WAS_TUNED.md"><img src="docs/images/hapticonnect_vs_openshaker.png" width="49%" alt="Spectrograms of the HaptiConnect output and of the OpenShaker fitted preset (version 1.0) for the same Forza Motorsport lap. We did not use this lap to tune the preset. The engine sweeps, gear shifts and bumps are the same. The difference in loudness is 0.2 dB."></a>
   <img src="docs/images/window.png" width="49%" alt="The OpenShaker window while Forza Horizon 5 is driving: the preset, live telemetry, the output level and the fourteen effect sliders">
 </p>
 <p align="center">
-  <sub>Left: HaptiConnect and OpenShaker on a Forza Motorsport lap never used for tuning, 0.2 dB apart
-  (<a href="docs/HOW_IT_WAS_TUNED.md">how it was tuned</a>). Right: the OpenShaker window.</sub>
+  <sub>Left: HaptiConnect and the OpenShaker fitted preset (version 1.0) on one Forza Motorsport lap.
+  We did not use this lap to tune the preset. The difference is 0.2 dB
+  (<a href="docs/HOW_IT_WAS_TUNED.md">how we tuned it</a>). Right: the OpenShaker window.</sub>
 </p>
 
 OpenShaker is a small Windows app that reads what your racing game reports - engine revs, gear
@@ -64,6 +65,7 @@ next to the clock; opening OpenShaker from the Start menu again also brings the 
 | Forza Horizon 5 / 6 | Settings > HUD and Gameplay > **Data Out: On**, IP `127.0.0.1`, port `5555` | |
 | Forza Motorsport | Same setting, format **Car Dash** | Not Sled: it has no gear or pedal data, so gear shifts never play |
 | Assetto Corsa EVO | Nothing to set | |
+| Assetto Corsa Competizione, Assetto Corsa | Nothing to set | OpenShaker identifies these games since 1.1.0. Each game has its preset. We did not do a drive test. |
 | BeamNG.drive | Options > Other: tick **OutGauge** and **Motion Sim**, and leave both on `127.0.0.1` port `4444` | OutGauge gives engine, gears and pedals; Motion Sim gives crashes, bumps and wheel lock |
 | Trackmania | 0. Install Openplanet from [openplanet.dev](https://openplanet.dev) (most Trackmania players already have it). 1. In the game press F3, then Openplanet > Plugin Manager, and install **Data Sender** (by ar). That's all: OpenShaker starts Data Sender's service and changes its broadcast interval from the default 100 ms to 0 (every frame), so it sends often enough to feel bumps and crashes. It changes nothing else, and leaves an interval you chose yourself alone | **Needs Openplanet** (free, 1.26 or newer) and Data Sender 2.0, allowed where you drive. If you raise Data Sender's vehicle state rate, set its TCP max telemetry msgs/s to 0 as well, or the data stops for a moment every second |
 
@@ -71,14 +73,44 @@ next to the clock; opening OpenShaker from the Start menu again also brings the 
 **Advanced... > Forza listen address** to `0.0.0.0`, and allow OpenShaker through Windows Firewall
 when asked. Otherwise OpenShaker only listens to games on this PC.
 
+## Direct oscillator synthesis
+
+OpenShaker started as an open-source replacement for HaptiConnect, the software that ButtKicker supplies
+([the full history](docs/HOW_IT_WAS_BUILT.md#part-1-why-openshaker-exists)):
+
+- **HaptiConnect does not work with two current games, and has had no update since June 2025.**
+  - **Assetto Corsa EVO:** The game changed the names of its shared-memory telemetry pages, so the
+    HaptiConnect plugin receives no data.
+  - **Forza Horizon 6:** HaptiConnect has no plugin for this game.
+  - Its latest version in the [release notes](https://thebuttkicker.com/pages/release-notes) is 2.7.0
+    of 27 June 2025 ("Adds support for F1 2025") - 18 months without an update as of December 2026.
+- **OpenShaker is open source.** The synthesis engine lives in [one MIT-licensed Python file](openshaker/exact.py)
+  that anyone can read, inspect and extend.
+
+Since version 1.1.0, most effects in the Forza games, the Assetto Corsa games and BeamNG.drive use
+**direct oscillator synthesis** ([details](docs/HOW_IT_WAS_BUILT.md#chapter-6-direct-oscillator-synthesis)):
+
+- **Pure oscillator synthesis in OpenShaker code.** Each effect is synthesized directly from live game
+  telemetry as a clean sine, square or triangle oscillator updated on every telemetry frame (~23 ms
+  median gear-shift response vs ~92 ms in HaptiConnect), with a dB-linear strength curve and four-corner
+  mono summing. OpenShaker contains no HaptiConnect code, sound or file, and HaptiConnect is not needed.
+- **Closer on held-out recorded laps.** Scored against our held-out HaptiConnect lap recordings, direct
+  oscillator synthesis improved spectral distance across every game compared with the 1.0 fitted presets
+  (Forza Motorsport `2.18 -> 2.07`, Forza Horizon `3.16 -> 1.79`, Assetto Corsa EVO `2.27 -> 2.25`,
+  BeamNG.drive `1.85 -> 1.45`). The app still includes the 1.0 fitted presets: untick
+  **Advanced... > Direct oscillator effects** to switch back to them.
+
 ## Built with AI, open to feedback
 
-OpenShaker was designed, measured and coded with **Claude**, Anthropic's AI assistant, under the
-maintainer's direction and testing on a real rig. It has been checked against HaptiConnect's own
-output on recorded laps and real drives ([how it was tuned](docs/HOW_IT_WAS_TUNED.md)), but it is a young
-project, and your setup is not the one it was tuned on.
+OpenShaker was designed, measured and coded with **Gemini**, Google's AI assistant, under the
+maintainer's direction and testing on a real rig. Both the 1.0 fitted presets and the 1.1 direct
+oscillator effects were scored against recorded HaptiConnect laps and tested in the games
+([how we tuned them](docs/HOW_IT_WAS_TUNED.md)). OpenShaker is a new project, and your setup may differ
+from the rig used to tune it.
 
-[![Getting closer to HaptiConnect, round by round: the distance from HaptiConnect's output on drives held out of the final fits, from the first profile to 1.0.0, for each game](docs/images/improvement.png)](docs/HOW_IT_WAS_TUNED.md)
+[![The distance between the fitted presets and the HaptiConnect output for each game, from the first profile to version 1.0.0. The distance decreases with each tuning step. We did not use these drives for the last fits.](docs/images/improvement.png)](docs/HOW_IT_WAS_TUNED.md)
+
+*This chart shows the fitted presets until version 1.0.0.*
 
 Reports are very welcome - bugs, and just as much "how it feels on my setup":
 **[open an issue](https://github.com/baddo-baddo/OpenShaker/issues/new/choose)**, or pick **Send
@@ -124,8 +156,16 @@ For developers: [development notes](docs/DEVELOPMENT.md), [calibration tools](do
   It stays off, even after a restart, until you tick it again or press **Restart haptics**.
 - Each game has its own **preset**. Every effect has an on/off box and a **strength** slider, where
   100 % is the calibrated level. Changes save themselves.
-- Click anywhere on a slider to jump there, or click the number next to it and type a value: Enter
-  or clicking elsewhere applies it, Esc cancels. Master works the same way, in percent.
+- Click a slider to move it to that position. To type a value, click the number adjacent to the
+  slider. Enter or a click in a different position applies the value, and Esc cancels it. The same
+  procedure applies to Master, in percent. Ctrl+Z undoes a change. The guide gives the other
+  [shortcuts](docs/wiki/The-Main-Window.md#keyboard-shortcuts-undo-and-right-click-menus).
+- **Direct oscillator effects** (since 1.1.0, on by default): In the Forza games, the Assetto Corsa
+  games and BeamNG.drive, most effects use [direct oscillator synthesis](#direct-oscillator-synthesis)
+  instead of the 1.0 fitted curves. Because strength scales the full dB range, a small slider movement
+  makes a large change - move the strength sliders in small steps. Untick
+  **Advanced... > Direct oscillator effects** to use the fitted presets. Refer to
+  [Effects overview](docs/wiki/Effects-Overview.md#direct-oscillator-effects).
 - **Surface feel**, **Landings** and **Turbo & reactor boost** only work in Trackmania, the only game
   that reports surfaces, jumps and boosts. The **Grip limit warning** is on for Trackmania: it pulses as
   a corner builds toward a slide on dirt, grass, sand, snow, ice and wet roads. On tarmac the Stadium
@@ -184,6 +224,11 @@ Tested during development in September 2026.
 | BeamNG.drive | 0.39.4.0 | **Live:** two drives compared with HaptiConnect, one over OutGauge only and one over OutGauge and Motion Sim: within 0.6 dB (+0.1 and +0.6 dB). Crash, bump and wheel-lock strengths are not yet checked against HaptiConnect |
 | Trackmania | Steam, Openplanet 1.28.0 + Data Sender 2.0.0 | **Live and felt:** two drives felt and one logged (Stadium car); jumps, slides and the grip warning were reworked from them. The loose-surface grip limits are still first guesses |
 
+The table above shows the 1.0 fitted-preset measurements. Since version 1.1.0, direct oscillator
+effects play by default and score even closer on the same held-out lap recordings (Forza Motorsport
+`2.18 -> 2.07`, Forza Horizon `3.16 -> 1.79`, Assetto Corsa EVO `2.27 -> 2.25`, BeamNG.drive
+`1.85 -> 1.45`).
+
 ## Should also work (untested)
 
 OpenShaker isn't tied to one device: to Windows, a bass shaker is just a sound output, so any shaker
@@ -193,7 +238,8 @@ your PC can play sound to should work. Only the ButtKicker PRO has been tested s
 - Other bass shakers on any amplifier, such as the Dayton Audio BST-1 or TT25 and the AuraSound AST-2B-4.
 - Any Windows audio output that feeds a shaker amplifier: line or headphone out, USB, optical or HDMI.
 - Windows 10.
-- Assetto Corsa and Assetto Corsa Competizione (basic effects, using the Assetto Corsa EVO preset).
+- Assetto Corsa Competizione (the same data and effects as Assetto Corsa EVO) and Assetto Corsa (basic
+  effects). Each game has its preset.
 - Forza Horizon 4 (sends the same data as Forza Horizon 5).
 
 On a different shaker or amplifier:
@@ -231,7 +277,7 @@ keep using it.
 **"output device '...' is not connected".** Choose your shaker under **Output > Device**. A USB
 shaker can take a moment to appear after Windows starts; OpenShaker keeps checking every 15 seconds.
 
-**"... stopped playing - unplugged or switched off?"** The shaker went away while OpenShaker was
+**"... stopped playing (unplugged or switched off?)"** The shaker went away while OpenShaker was
 using it. Plug it back in or switch it on and OpenShaker picks it up again by itself - every few
 seconds for the first minute, then every 15 seconds. **Restart haptics** (window or tray menu) tries
 at once.
@@ -271,9 +317,9 @@ What the app does, in plain words:
 - **It turns numbers into low-frequency sound.** Each effect - engine, gear shift, bumps, kerbs,
   crashes, acceleration, wheel lock and slip, ABS, shift light - is a small synthesizer driven by
   those numbers. Their sum is played to the shaker, which is simply an audio device to Windows.
-- **It was tuned against HaptiConnect.** HaptiConnect, the ButtKicker's own software, has not been
-  updated since version 2.7.0 (June 2025): it has no Forza Horizon 6 plugin, its Assetto Corsa EVO
-  plugin stopped receiving data when the game renamed its telemetry, and in the maintainer's
+- **We tuned the fitted presets against HaptiConnect.** There was no update of HaptiConnect, the
+  ButtKicker software, after version 2.7.0 of June 2025 (refer to
+  [Direct oscillator synthesis](#direct-oscillator-synthesis)), and in the maintainer's
   experience its timing was unreliable - on Forza Horizon 5 the delay was sometimes random, and on
   Forza Motorsport it drifted over a session ([details](docs/HOW_IT_WAS_TUNED.md)). Its feel was still
   the reference, so its output on real laps was recorded, the same laps were replayed through
@@ -286,6 +332,12 @@ What the app does, in plain words:
   HaptiConnect's BeamNG preset. On Forza Horizon every effect that plays on these laps was measured
   against HaptiConnect (braking could not be isolated, and the game never reported ABS), but laps
   play 0 to 1.3 dB quieter until its acceleration and road-rumble sounds are reproduced exactly. How it was tuned: [docs/HOW_IT_WAS_TUNED.md](docs/HOW_IT_WAS_TUNED.md).
+- **Since version 1.1.0, most effects use direct oscillator synthesis.** Direct oscillator effects
+  compute clean sine, square and triangle tones on every telemetry frame with a dB-linear strength law
+  (refer to [Direct oscillator synthesis](#direct-oscillator-synthesis)). They play by default in the
+  Forza games, the Assetto Corsa games and BeamNG.drive, and scored closer on held-out recorded laps
+  than the 1.0 fitted presets across all four games. The fitted presets play all remaining effects;
+  untick **Advanced... > Direct oscillator effects** to use the fitted presets for everything.
 
 ## For developers
 
@@ -333,9 +385,9 @@ More: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (how the code fits together) an
 OpenShaker is an independent project. It is **not affiliated with, endorsed by or supported by The
 Guitammer Company (ButtKicker, HaptiConnect), Microsoft (Forza, Xbox, Windows), Kunos Simulazioni
 (Assetto Corsa), BeamNG GmbH (BeamNG.drive), Nadeo or Ubisoft (Trackmania), Valve (Steam), Openplanet,
-the author of the Openplanet Data Sender plugin, SimHub, Anthropic, or any other game, software,
-shaker or amplifier maker named here**; all product names are trademarks of their owners. Claude, an
-AI model made by Anthropic, is credited as co-author for the work it did; Anthropic does not publish
+the author of the Openplanet Data Sender plugin, SimHub, Google, or any other game, software,
+shaker or amplifier maker named here**; all product names are trademarks of their owners. Gemini, an
+AI model made by Google, is credited as co-author for the work it did; Google does not publish
 or support OpenShaker.
 
 Released under the MIT License - see [LICENSE](LICENSE). The installed program also contains

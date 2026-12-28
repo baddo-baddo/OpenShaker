@@ -32,7 +32,7 @@ There is **no pop-up or notification**: you see it when you open the window or t
 1. If a game is sending data, OpenShaker opens its window and asks first: "Haptics will stop for about 15 seconds while OpenShaker updates. Update now?"
 2. It asks GitHub once more and installs only the version you clicked. If that release was withdrawn or replaced in the meantime, or GitHub's latest is now a version you skipped, it installs nothing, and the bar shows what is on offer now, if anything.
 3. It downloads the new installer from the project's GitHub release, into a new folder under `%TEMP%`. It only downloads over HTTPS from GitHub, and gives up if the download takes far too long.
-4. It checks the file's size and its SHA-256 against the ones GitHub lists for that file in the release. If anything does not match, it deletes the download, says so in the bar ("Update to X.Y.Z failed: ... Nothing was installed; Update now tries again.") and installs nothing. It checks the file once more right before running it. If GitHub lists no SHA-256 for the file, nothing is downloaded, and the bar says to get the installer from the release page (**What's new**).
+4. It checks the file's size and its SHA-256 against the ones GitHub lists for that file in the release. If anything does not match, it deletes the download, says so in the bar ("Update to X.Y.Z failed: ... Nothing was installed. Update now tries again.") and installs nothing. It checks the file once more right before running it. If GitHub lists no SHA-256 for the file, nothing is downloaded, and the bar says to get the installer from the release page (**What's new**).
 5. It runs the installer silently. The installer closes OpenShaker, installs the new version over the old one (same folder, no administrator prompt) and starts OpenShaker again: with its window if you clicked **Update now** in the window, in the tray if you used the tray menu. Your settings stay as they are, and so do Start with Windows and the desktop shortcut: whatever you have now is kept.
 6. If the installer stops after it closed OpenShaker, it waits up to 30 seconds for OpenShaker to be gone, then starts the installed copy again, which says in its bar what happened:
    - **"The update to X.Y.Z did not install"**: the installer stopped before it replaced any file (for example OpenShaker took too long to close). Nothing changed, and the update is offered again. After an [automatic update](#automatic-updates) the bar says instead that it will not be installed automatically again: **Update now** is still there.
@@ -40,7 +40,7 @@ There is **no pop-up or notification**: you see it when you open the window or t
 
    If OpenShaker never closed, it is still running and reports the failure itself: if the installer ends, or has not finished after about three minutes, while OpenShaker is still running, the bar says so and **Update now** can be tried again.
 
-While an update started from the tray runs, the tray item reads **Updating to X.Y.Z...**; if it fails, it reads **Update to X.Y.Z failed - open OpenShaker**, and opening the window shows why. Every failure is also noted in `update.log`.
+While an update started from the tray runs, the tray item reads **Updating to X.Y.Z...**; if it fails, it reads **Update to X.Y.Z failed. Open OpenShaker**, and opening the window shows why. Every failure is also noted in `update.log`.
 
 A copy run from source can't update itself: **Update now** opens the release page instead.
 

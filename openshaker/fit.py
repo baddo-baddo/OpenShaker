@@ -68,7 +68,7 @@ def main(argv=None) -> int:
         c = config.load(None)
         config.apply_profile(c, args.profile)
         c["effects"][name]["gain"] = 1.0
-        renders[name] = render_offline(frames, secs, c, [name], sr=sr)
+        renders[name] = render_offline(frames, secs, c, [name], sr=sr, exact=False)
     # global lag: HaptiConnect reacts later than we do; align our renders to it
     mix = sum(renders.values())
     lag = best_lag(envelope(hc, sr, 0.02), envelope(mix, sr, 0.02), 0.02, 0.4)

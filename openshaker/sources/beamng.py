@@ -89,8 +89,8 @@ class BeamNGSource(UDPSource):
                 try:
                     sock.bind((self.host, port))
                 except OSError as exc:
-                    self.error = (f"cannot bind UDP {port} ({exc.strerror or exc}); "
-                                  f"is HaptiConnect, SimHub or another tool using it?")
+                    self.error = (f"cannot bind UDP {port} ({exc.strerror or exc}). "
+                                  f"Is HaptiConnect, SimHub or another tool using it?")
                     self.status = "error"
                     return
             self.status = "listening on UDP " + " + ".join(str(p) for p in self.ports())

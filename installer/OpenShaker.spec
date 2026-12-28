@@ -5,7 +5,7 @@
 from pathlib import Path
 
 ROOT = Path(SPECPATH).resolve().parent
-RUNTIME_PROFILES = ("forza_motorsport", "forza_horizon", "ace", "beamng", "trackmania")
+RUNTIME_PROFILES = ("forza_motorsport", "forza_horizon", "ace", "beamng", "trackmania", "generic")
 DEV_ONLY = ("analyze", "beamng_check", "calibrate", "compare", "fit", "optimize", "probe", "replay",
             "tm_grip", "tm_tune", "viz")
 # optional local packages (openshaker/outputs.py): never in the installer (build.ps1 checks the result too)

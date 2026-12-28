@@ -19,6 +19,7 @@ sessions/
 !/profiles/beamng/
 !/profiles/trackmania/
 !/profiles/ace/
+!/profiles/generic/
 /profiles/*/*
 !/profiles/*/profile.json
 
@@ -37,7 +38,7 @@ dist/
 Output/
 
 # Editor, assistant and Windows folder files
-.claude/
+.gemini/
 .vscode/
 desktop.ini
 Thumbs.db

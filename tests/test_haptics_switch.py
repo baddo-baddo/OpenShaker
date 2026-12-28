@@ -323,12 +323,12 @@ class SwitchTests(unittest.TestCase):
         app = self.launched()
         app.tele_vars["rpm"].set(" 7200/8000")
         app.sources_var.set("Forza (UDP): 60 fps")
-        app.level_var.set("-12.0 dB")
+        app.level_var.set("-12.0 dBFS")
         app.set_haptics(False)
         for _ in range(2):
             app.poll()
         self.assertEqual({v.get() for v in app.tele_vars.values()}, {"-"})
-        self.assertEqual((app.sources_var.get(), app.level_var.get()), ("", "-inf dB"))
+        self.assertEqual((app.sources_var.get(), app.level_var.get()), ("", "-inf dBFS"))
 
     def test_the_mode_buttons_wait_and_the_restart_button_turns_them_on(self):
         app = self.launched()

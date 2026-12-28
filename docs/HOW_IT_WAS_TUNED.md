@@ -2,6 +2,14 @@
 
 *A detective story told in spectrograms.*
 
+> **This page documents the 1.0 fitted presets.** Until version 1.0.3, OpenShaker used only the recording-fitted
+> presets shown in the spectrograms and tables below. Since version 1.1.0, most effects in the Forza games, the
+> Assetto Corsa games and BeamNG.drive use [direct oscillator synthesis](../README.md#direct-oscillator-synthesis),
+> which scored even closer on these same held-out lap recordings (`FM 2.18 -> 2.07`, `FH 3.16 -> 1.79`,
+> `ACE 2.27 -> 2.25`, `BeamNG 1.85 -> 1.45`).
+>
+> The app continues to include the fitted presets: untick **Advanced... > Direct oscillator effects** to play them.
+
 ![Getting closer to HaptiConnect, round by round](images/improvement.png)
 
 **On average, every round of tuning brought OpenShaker closer to HaptiConnect on the drives held out of the fitting.**
@@ -36,7 +44,7 @@ like HaptiConnect, loudness included**, so that switching from one to the other 
 There is no specification for what HaptiConnect plays. So we measured it from the outside, one effect at a time,
 until OpenShaker's output matched it.
 
-> **How this was made.** The measuring, the fitting and the code were done with **Claude**, Anthropic's AI
+> **How this was made.** The measuring, the fitting and the code were done with **Gemini**, Google's AI
 > assistant, under the maintainer's direction and testing on a real ButtKicker PRO rig. That means two things.
 > Every result on this page was checked against **recordings of HaptiConnect's actual output**, not against what
 > anyone expected it to do. And the tuning comes from one rig and a handful of drives, so your setup may well
@@ -142,7 +150,7 @@ thresholds and a volume. Tuning means finding the numbers that reproduce HaptiCo
    (the engine on steady revs, each gear change, each kerb, the road rumble by suspension speed, acceleration by
    driving situation), always against OpenShaker's **whole** mix in the same pitch band and time window.
    - Each change was fitted on some drives and confirmed on held-out ones.
-   - An independent reviewer (a separate Claude agent working with its own scripts) then re-measured it. Several
+   - An independent reviewer (a separate AI agent working with its own scripts) then re-measured it. Several
      changes were rejected at this step,
      for example a rough-road setting that could only be checked on the drive it was tuned on.
    - When HaptiConnect did something OpenShaker could not express (the limiter, left-channel output, road rumble in

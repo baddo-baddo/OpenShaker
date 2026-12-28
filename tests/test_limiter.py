@@ -82,6 +82,20 @@ class LimiterTests(unittest.TestCase):
         _y2 = lim.process(np.zeros(4800))                     # 0.1 s of quiet
         self.assertAlmostEqual(lim.gain - g_low, 0.0853, delta=0.002)
 
+    def test_far_above_the_ceiling_the_release_is_in_proportion(self):
+        """A mix 30 dB over full scale: the limiter gain sits near 0.03, and after a burst the OUTPUT comes
+        back at the same 0.853 per second, not in a few milliseconds."""
+        x = 30.0 * np.sin(2 * np.pi * 45 * T)
+        i0 = SR // 2
+        x[i0:i0 + 7680] *= 2.0                                # a burst twice as loud for 160 ms
+        y, _ = run(x)
+        end = i0 + 7680 + 64
+        level = [float(np.max(np.abs(y[end + int(dt * SR):end + int(dt * SR) + 1100]))) for dt in (0.02, 0.2, 0.5)]
+        self.assertLess(level[0], 0.6, "still ducked 20 ms after the burst (it was back by then before)")
+        self.assertAlmostEqual(level[1] - level[0], 0.853 * 0.985 * 0.18, delta=0.03)
+        self.assertLess(level[1], level[2])
+        self.assertAlmostEqual(float(np.max(np.abs(y[-4800:]))), 0.985, places=2, msg="and back on the ceiling")
+
     def test_it_looks_ahead(self):
         """The gain is already falling when the first burst sample leaves the limiter."""
         x = 0.9 * np.sin(2 * np.pi * 45 * T)

@@ -18,7 +18,7 @@ from openshaker.effects import build_effects                              # noqa
 from openshaker.effects.base import synth_cycle, synth_template           # noqa: E402
 
 SR = 48000
-SHIPPED = ("forza_motorsport", "forza_horizon", "ace", "beamng", "trackmania")
+SHIPPED = ("forza_motorsport", "forza_horizon", "ace", "beamng", "trackmania", "generic")
 OLD = "hapti" + "connect_"             # folder prefix before 1.0.0, spelled apart so renames cannot touch it
 DEMO_PEAK_MAX_DBFS = -6.0              # Demo on a fresh install must stay well below full scale
 

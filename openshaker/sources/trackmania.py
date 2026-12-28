@@ -590,7 +590,7 @@ class TrackmaniaSource(Source):
             if changes:
                 self.setup_note = "OpenShaker " + " and ".join(changes)
                 log.info("Data Sender: %s", self.setup_note)
-                self.status = f"connected to Data Sender on {self.host}:{self.port}; {self.setup_note}"
+                self.status = f"connected to Data Sender on {self.host}:{self.port}. {self.setup_note}"
             return True
         if kind == "error" and msg.get("code") == "control_commands_disabled":
             self.status = (f"connected to Data Sender on {self.host}:{self.port}, but it refuses control "

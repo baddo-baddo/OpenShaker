@@ -6,25 +6,32 @@ How each game gets its own preset, how strengths and switches are saved, and how
 
 ## One preset per game
 
-A **preset** holds your settings for one game: each effect's strength and whether it is on. The **Preset** list has six entries:
+A **preset** contains your settings for one game: the strength of each effect and its on/off setting. The **Preset** list has nine entries:
 
 - Forza Motorsport
 - Forza Horizon 5
 - Forza Horizon 6
 - Assetto Corsa EVO
+- Assetto Corsa Competizione
+- Assetto Corsa
 - BeamNG.drive
 - Trackmania
+- Other games (untuned)
 
-Forza Horizon 5 and 6 use the same shipped calibration but keep **separate presets**, so a change you make for one never affects the other.
+Forza Horizon 5 and 6 use the same calibration, but they have **different presets**. Thus, a change that you make for one game does not change the other game. This also applies to the three Assetto Corsa games, which use the Assetto Corsa EVO calibration.
 
-**The detected game decides what plays.** When a game starts sending telemetry, its preset becomes active, the window jumps to it, and the message line says "*&lt;preset&gt;* preset is active (*&lt;game&gt;*)."
+**Other games (untuned)** is for a game that has no preset. It uses the Forza Motorsport calibration, which we did not tune for other games. No game that OpenShaker reads at this time uses it.
+
+In the Forza games, the Assetto Corsa games and BeamNG.drive, most effects use [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects) by default. Their strengths and on/off boxes are part of the preset, as for all effects, though a small slider movement makes a larger change.
+
+**The detected game decides what plays.** When a game starts sending telemetry, its preset becomes active, the window jumps to it, and the message line says "*&lt;preset&gt;* preset is active." If the name of the game is different from the name of the preset, the message also shows the game in brackets.
 
 The note next to the list tells you what editing will do:
 
 | Note | Meaning |
 |---|---|
-| (active - editing changes what you feel now) | You are editing the preset that is playing. |
-| (loaded - editing changes what you feel now) | The haptics aren't running; this preset will be used. |
+| (active, editing changes what you feel now) | You edit the preset that plays. |
+| (loaded, editing changes what you feel now) | The haptics are off. OpenShaker will use this preset. |
 | (editing; *&lt;preset&gt;* is active) | You are looking at a different preset from the one playing. Changes are saved but you won't feel them until that game is detected. |
 
 Good to know:
@@ -47,7 +54,7 @@ Good to know:
 
 **Reset preset to calibrated**, at the bottom of the window, puts every effect of the preset **on screen**
 back to 100 % and to the preset's own on/off setting. The message reads "*&lt;preset&gt;*: back to 100% (the
-shipped level)." Master and your other presets are not changed.
+calibrated level)." Master and your other presets are not changed.
 
 ## Strengths and Master
 

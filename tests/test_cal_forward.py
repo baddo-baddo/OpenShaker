@@ -5,7 +5,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from openshaker.forward import forza_gear_byte, horizon_from_raw, pack, pack_forza   # noqa: E402
+import struct                                                                        # noqa: E402
+
+from openshaker.forward import FMT, forza_gear_byte, horizon_from_raw, pack, pack_forza, pack_outgauge   # noqa: E402
 from openshaker.sources.forza import ForzaSource                                     # noqa: E402
 from openshaker.telemetry import Telemetry                                           # noqa: E402
 
@@ -66,6 +68,58 @@ class RawPacketTests(unittest.TestCase):
         t = ForzaSource(port=0).parse(horizon_from_raw(pack_forza(frame(), "motorsport")))
         self.assertAlmostEqual(t.surface_rumble[0], 2.1, places=5)
         self.assertEqual(t.cylinders, 8)
+
+
+
+class BeamNGModPacketTests(unittest.TestCase):
+    """What HaptiConnect's BeamNG plugin must be sent for a reference recording: the values its own mod writes
+    (the game's sensors in m/s^2, +x left, +y rearward, +z up, gravity included)."""
+
+    @staticmethod
+    def g(t: Telemetry, **kw):
+        fields = struct.unpack(FMT, pack_outgauge(t, **kw))
+        lat, lon, vert, vert2 = fields[-5:-1]
+        return lon, lat, vert, vert2
+
+    @staticmethod
+    def plugin(lon, lat, vert, vert2):
+        """The numbers the plugin's parser makes of them."""
+        s = -1.0 if vert2 > 0 else 1.0
+        return -0.1 * lon, -0.1 * lat, -0.1 * (9.80665 + s * vert)
+
+    def test_the_mods_values_per_manoeuvre(self):
+        rest = frame(accel_long=0.0, accel_lat=0.0, accel_vert=0.0)
+        for name, t, want in (
+                ("at rest", rest, (0.0, 0.0, -9.80665)),
+                ("speeding up at 3", frame(accel_long=3.0, accel_lat=0.0, accel_vert=0.0), (-3.0, 0.0, -9.80665)),
+                ("braking at 8", frame(accel_long=-8.0, accel_lat=0.0, accel_vert=0.0), (8.0, 0.0, -9.80665)),
+                ("to the left at 5", frame(accel_long=0.0, accel_lat=-5.0, accel_vert=0.0), (0.0, 5.0, -9.80665))):
+            lon, lat, vert, vert2 = self.g(t, mod_signs=True)
+            for got, exp in zip((lon, lat, vert), want):
+                self.assertAlmostEqual(got, exp, places=4, msg=name)
+            self.assertAlmostEqual(vert2, vert, places=6, msg=name)
+
+    def test_the_plugin_then_hears_forward_positive_and_no_bed_at_rest(self):
+        a_long, a_lat, v_vert = self.plugin(*self.g(frame(accel_long=3.0, accel_lat=2.0, accel_vert=0.0), mod_signs=True))
+        self.assertAlmostEqual(a_long, 0.3, places=5)          # speeding up: the 0.8 clamp, the rear collision pair
+        self.assertAlmostEqual(a_lat, 0.2, places=5)           # this app's +lat is rightward, as the plugin's is
+        self.assertAlmostEqual(v_vert, 0.0, places=5)          # nothing vertical at rest: no suspension level
+        _, _, bump = self.plugin(*self.g(frame(accel_vert=4.0), mod_signs=True))
+        self.assertAlmostEqual(abs(bump), 0.4, places=5)
+        _, _, second = self.plugin(*self.g(frame(accel_vert=0.0, accel_vert2=4.0), mod_signs=True))
+        self.assertAlmostEqual(second, 0.0, places=5)          # the smoothed channel only picks the sign
+
+    def test_the_old_convention_gave_a_constant_bed_and_reversed_signs(self):
+        a_long, a_lat, v_vert = self.plugin(*self.g(frame(accel_long=3.0, accel_lat=2.0, accel_vert=0.0)))
+        self.assertAlmostEqual(a_long, -0.3, places=5)
+        self.assertAlmostEqual(v_vert, -0.980665, places=5)    # what every reference before 2026-10-11 holds
+
+    def test_the_beamng_plugin_is_fed_the_mods_convention(self):
+        from openshaker.calibrate import PLUGINS
+        self.assertEqual(PLUGINS["beamng"]["fmt"], "outgauge_mod")
+        t = frame(accel_long=3.0)
+        self.assertEqual(pack(t, "outgauge_mod"), pack_outgauge(t, mod_signs=True))
+        self.assertEqual(pack(t, "outgauge"), pack_outgauge(t))
 
 
 if __name__ == "__main__":

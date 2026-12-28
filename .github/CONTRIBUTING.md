@@ -1,7 +1,7 @@
 # Contributing to OpenShaker
 
-Thanks for helping! OpenShaker is a small project maintained by one person and built with Claude, an
-AI model made by Anthropic. The most valuable contributions are often not code at all.
+Thanks for helping! OpenShaker is a small project maintained by one person and built with Gemini, an
+AI model made by Google. The most valuable contributions are often not code at all.
 
 ## Tell us how it feels
 

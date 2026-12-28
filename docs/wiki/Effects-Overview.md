@@ -6,6 +6,41 @@ What the 14 effects are, which ones play in which game and why, what the strengt
 
 > **Calibrated presets.** The Forza, Assetto Corsa EVO and BeamNG presets were fitted to the output of HaptiConnect 2.7.0 (ButtKicker's own app) on a ButtKicker PRO. HaptiConnect has no Trackmania support to compare against, so every Trackmania value is a first guess, checked on real drives and by feel. See [How it was tuned](../HOW_IT_WAS_TUNED.md).
 
+## Direct oscillator effects
+
+Since version 1.1.0, the Forza games, the Assetto Corsa games and BeamNG.drive play **direct oscillator effects** by default ([why and how](../../README.md#direct-oscillator-synthesis)). Each effect is synthesized directly from live game telemetry as a sine, square or triangle oscillator updated on every frame, rather than using the empirical lookup curves of the 1.0 fitted presets.
+
+In this table, **Direct** shows that the direct oscillator effect plays. **Preset** shows that the effect comes from the fitted preset of the game. The other pages of this guide describe the fitted presets. In a fitted preset, an effect may be silent or unticked by default.
+
+| Effect | Forza Motorsport, Forza Horizon 5/6 | Assetto Corsa EVO, Competizione | Assetto Corsa | BeamNG.drive |
+|---|---|---|---|---|
+| Engine RPM | Direct | Direct | Direct | Direct |
+| Gear shift | Direct | Direct | Direct | Direct |
+| Wheel lock (braking) | Direct | Direct | Direct | Direct |
+| Wheel slip / slide | Direct | Direct | Direct | Preset |
+| ABS pulse | Preset | Direct | Preset | Preset |
+| Suspension bumps | Direct | Direct | Direct | Direct (Motion Sim is necessary) |
+| Kerbs / rough road | Direct | Preset | Direct | Preset |
+| Collisions | Direct | Direct | Direct | Direct (Motion Sim is necessary) |
+| G-force rumble | Direct | Direct | Direct | Direct (Motion Sim is necessary) |
+| Shift indicator | Direct | Preset | Preset | Preset |
+| Grip limit warning, Surface feel, Landings, Turbo & reactor boost | Preset | Preset | Preset | Preset |
+
+Trackmania uses its own custom effects (surfaces, landings, boosts, grip warning), so all of its effects come from its preset.
+
+How direct oscillator effects behave:
+
+- **A small slider movement makes a large change.** 100 % is the calibrated level, as before. Rather than a linear volume control, the slider scales the full decibel range of the effect.
+- **Move the sliders in small steps.** For the engine hum, one percent is almost half a decibel: 110 % is clearly stronger, and 150 % is roughly twelve times the amplitude. High settings cause the output limiter to duck the mix.
+- **ABS pulse plays** in Assetto Corsa EVO and Competizione. Unticking ABS pulse silences ABS cleanly while leaving Wheel lock active.
+- **Kerbs / rough road** does not play in Forza Horizon, because the game never sets rumble-strip flags. In original Assetto Corsa, it plays an off-track texture while the tyres carry dirt.
+- **The live bars show the intensity that the game data drives each effect at**, from empty to full, independent of your strength slider. The engine bar reads full while the engine tone runs, and suspension/burst bars return to empty at rest.
+- The on/off boxes and Master operate as before.
+
+To use the 1.0 fitted presets for all games, untick **Advanced... > Direct oscillator effects** ([Advanced settings](Advanced-Settings.md#the-advanced-dialog)).
+
+**Lap comparison.** Scored against our held-out HaptiConnect lap recordings, direct oscillator synthesis improved spectral distance over the 1.0 fitted presets in every game (Forza Motorsport `2.18 -> 2.07`, Forza Horizon `3.16 -> 1.79`, Assetto Corsa EVO `2.27 -> 2.25`, BeamNG.drive `1.85 -> 1.45`). Individual dB figures on the game and effect pages refer to the 1.0 fitted presets.
+
 ## At a glance
 
 | Effect (as named in the window) | What you feel | Kind |
@@ -27,7 +62,7 @@ What the 14 effects are, which ones play in which game and why, what the strengt
 
 **Quick answers:**
 
-- **ABS pulse does not play in any game** with the shipped presets. It only plays in the Demo. See [ABS pulse](Grip-and-Braking.md#abs-pulse).
+- **With the fitted presets, ABS pulse plays in no game.** It plays only in the Demo. [Direct oscillator effects](#direct-oscillator-effects) play it in Assetto Corsa EVO and Competizione. Refer to [ABS pulse](Grip-and-Braking.md#abs-pulse).
 - **Kerbs only play in Forza Motorsport.** Forza Horizon never tells OpenShaker when you are on a kerb. See [Kerbs / rough road](Road-and-Suspension.md#kerbs--rough-road).
 - **Surface feel, Landings and Turbo & reactor boost only work in Trackmania.** No other game sends the data they need.
 - **BeamNG needs both OutGauge and Motion Sim ticked** in the game. Without Motion Sim you get no collisions, bumps, G-force or wheel lock.
@@ -36,6 +71,8 @@ What the 14 effects are, which ones play in which game and why, what the strengt
 Each effect has its own section: [Engine RPM](Engine-and-Gears.md#engine-rpm) · [Gear shift](Engine-and-Gears.md#gear-shift) · [Shift indicator](Engine-and-Gears.md#shift-indicator) · [Suspension bumps](Road-and-Suspension.md#suspension-bumps) · [Kerbs / rough road](Road-and-Suspension.md#kerbs--rough-road) · [Surface feel](Road-and-Suspension.md#surface-feel) · [Wheel lock](Grip-and-Braking.md#wheel-lock-braking) · [Wheel slip / slide](Grip-and-Braking.md#wheel-slip--slide) · [ABS pulse](Grip-and-Braking.md#abs-pulse) · [Grip limit warning](Grip-and-Braking.md#grip-limit-warning) · [Collisions](Impacts-and-Forces.md#collisions) · [G-force rumble](Impacts-and-Forces.md#g-force-rumble) · [Landings](Impacts-and-Forces.md#landings) · [Turbo & reactor boost](Impacts-and-Forces.md#turbo--reactor-boost).
 
 ## Effect support by game
+
+This table is for the fitted presets. The [first table](#direct-oscillator-effects) on this page shows which of these effects direct oscillator synthesis replaces.
 
 **Full** means it plays with the shipped preset and the game supplies everything it needs. **Partial** means it plays, but some input is missing or it is limited by design. **None** means it does not play with the shipped preset, and the reason says why:
 
@@ -90,12 +127,14 @@ An effect can only react to what the game reports. This is the short version.
 | **Forza Motorsport** | Data Out (UDP), "Car Dash" format | rpm, g-forces, per-wheel suspension, slip and slide, rumble-strip flags, speed, pedals, gear | ABS (OpenShaker reads none from Forza). The "Sled" format also lacks gear and pedals. |
 | **Forza Horizon 5 / 6** | Data Out (UDP) | Same as Motorsport | ABS. The rumble-strip flag is never set. |
 | **Assetto Corsa EVO** | Shared memory, nothing to set up | rpm, g-forces, per-wheel suspension, slip and slide, pedals, gear, ABS and TC state, and the game's own kerb/slip/road/ABS vibration signals | Handbrake |
-| **Assetto Corsa / ACC** (older, untested) | Same, older layout | rpm, g-forces, suspension, pedals, gear | Slip, slide, ABS, vibration signals |
+| **Assetto Corsa Competizione** (no drive test) | Same, with older names | The same as Assetto Corsa EVO | Handbrake |
+| **Assetto Corsa** (no drive test) | Same, with an older and shorter layout | rpm, g-forces, suspension, wheel slip, wheel speeds, pedals, gear, the rev limit | Slip ratio and slide angle, ABS and TC signals, vibration signals |
 | **BeamNG.drive** | OutGauge + Motion Sim (UDP) | OutGauge: rpm, gear, pedals, wheel speed, handbrake and ABS lights. Motion Sim: g-forces, ground speed. | Suspension travel, slide angle, kerbs, surfaces. Slip is one figure for the whole car. |
 | **Trackmania** | Openplanet "Data Sender" plugin (TCP) | rpm, gear, pedals, speed, g-forces, damper travel, slide, spin, per-wheel surface, ground contact, water, roof contact, turbo, reactor | ABS, kerbs, handbrake, per-car rev range (the shipped preset has none, so 1,000-11,000 rpm is assumed) |
 
 ## What the strength slider does
 
+- This section is for the fitted presets. For direct oscillator effects, a small slider movement makes a larger change. Refer to [Direct oscillator effects](#direct-oscillator-effects).
 - It changes **loudness only**. It never changes when an effect triggers, its pitch or its timing.
 - Continuous effects follow the slider within about 10 ms. One-shot effects (kicks, hits, thumps) use the strength in force when they fire.
 - The slider moves in whole percent. Clicking the track jumps straight to that point.

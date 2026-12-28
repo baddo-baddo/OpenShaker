@@ -22,7 +22,7 @@ How to set the level safely, how loud each game plays, and what protects your sh
 ## What protects the output
 
 - A limiter holds peaks just below full scale (-0.13 dBFS). It never distorts the sound. Instead, a loud burst **turns the whole mix down**, which then recovers within about a second.
-- Once the Level meter sits near 0 dB, raising Master or strengths makes the rest of the mix duck harder, not the peaks louder. Lower the loudest effect instead.
+- Once the Level meter sits near 0 dBFS, raising Master or strengths makes the rest of the mix duck harder, not the peaks louder. Lower the loudest effect instead.
 - A corrupted value in the telemetry is caught before it can reach the shaker as a full-scale pop.
 - If one effect fails, only that effect goes silent.
 - Volume changes glide smoothly, so there are no clicks.

@@ -298,8 +298,8 @@ def download(release: Release, temp_root: Optional[Path] = None, fetch_file: Cal
     GitHub lists for it. Without a usable digest nothing is downloaded. On any error the folder is
     deleted."""
     if not release.sha256:
-        raise UpdateError(f"GitHub lists no SHA-256 for {release.installer.name}, so it cannot be checked; "
-                          f"get it from the release page (What's new)")
+        raise UpdateError(f"GitHub lists no SHA-256 for {release.installer.name}, so it cannot be checked. "
+                          f"Get it from the release page (What's new)")
     folder = Path(tempfile.mkdtemp(prefix=TEMP_PREFIX, dir=temp_root))
     try:
         dest = folder / release.installer.name

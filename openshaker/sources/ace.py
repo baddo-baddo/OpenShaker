@@ -3,7 +3,12 @@
 Reads the game's named file mappings directly (no game setting needed):
   Local\\acevo_pmf_physics   800 bytes, _pack_=4, updated every physics step
   Local\\acevo_pmf_graphics  only the status field is used (2 == live session)
-Falls back to the AC1/ACC names (Local\\acpmf_*) whose first 416 bytes share the same layout.
+Falls back to the names Assetto Corsa and Assetto Corsa Competizione use (Local\\acpmf_*):
+- Competizione's physics page has EVO's layout to the last field (currentMaxRpm, slip ratios and angles,
+  the vibration hints), so it gets every effect. It is told apart by currentMaxRpm being filled in.
+- the original Assetto Corsa's page ends after 580 bytes: basic effects, with the rev limit read from
+  Local\\acpmf_static.
+ACESource.kind says which game it is ("evo", "acc" or "ac"), like ForzaSource.kind.
 Only opens mappings that already exist, so the game always owns them.
 """
 from __future__ import annotations
@@ -39,8 +44,11 @@ _k32.VirtualQuery.restype = ctypes.c_size_t
 
 PHYSICS_NAMES = ("Local\\acevo_pmf_physics", "Local\\acpmf_physics")
 GRAPHICS_NAMES = ("Local\\acevo_pmf_graphics", "Local\\acpmf_graphics")
+STATIC_NAMES = ("Local\\acpmf_static",)
 PHYSICS_BYTES = 800
+STATIC_BYTES, STATIC_MAX_RPM = 416, 412     # SPageFileStatic: maxRpm (int) after the names and maxTorque/maxPower
 AC_LIVE = 2
+KIND_STATUS = {"evo": "Assetto Corsa EVO", "acc": "Assetto Corsa Competizione", "ac": "Assetto Corsa"}
 
 # physics offsets (EVO layout; the first 416 bytes are the AC1-compatible prefix)
 OFF = dict(packetId=0, gas=4, brake=8, gear=16, rpms=20, speedKmh=28, accG=44, wheelSlip=56,
@@ -149,13 +157,23 @@ class ACESource(Source):
     name = "ace"
 
     def __init__(self, poll_hz: float = 200.0, susp_scale_m: float = 0.10,
-                 physics_names=PHYSICS_NAMES, graphics_names=GRAPHICS_NAMES) -> None:
+                 physics_names=PHYSICS_NAMES, graphics_names=GRAPHICS_NAMES,
+                 static_names=STATIC_NAMES) -> None:
         super().__init__()
         self.period = 1.0 / max(poll_hz, 20.0)
         self.susp_scale_m = susp_scale_m
         self.phys = SharedMem(physics_names, PHYSICS_BYTES)
         self.gfx = SharedMem(graphics_names, 8)
+        self.static = SharedMem(static_names, STATIC_BYTES)
+        self.kind = "evo"                        # "evo", "acc" or "ac": which game owns the memory
         self._max_rpm_seen = 0.0
+
+    def _static_max_rpm(self) -> float:
+        """The car's rev limit from the original Assetto Corsa's static page; 0 when it is not there."""
+        if not self.static.is_open and not self.static.open():
+            return 0.0
+        rpm, = struct.unpack_from("<i", self.static.read(), STATIC_MAX_RPM)
+        return float(rpm) if 1000 <= rpm <= 25000 else 0.0
 
     def poll_period(self) -> float:
         """The configured rate for the live haptics; every packet while something logs the drive."""
@@ -166,11 +184,12 @@ class ACESource(Source):
         last_change = time.perf_counter()
         while not self.stopping():
             if not self.phys.is_open:
-                self.status = "waiting for Assetto Corsa EVO"
+                self.status = "waiting for an Assetto Corsa game"
                 if not self.phys.open():
                     time.sleep(0.5)
                     continue
                 self.gfx.open()
+                self.kind = "evo" if "acevo" in self.phys.name else "ac"     # "acc" once its fields show up
                 self.status = f"attached to {self.phys.name}"
                 last_id, last_change = None, time.perf_counter()
             data = self.phys.read()
@@ -178,8 +197,13 @@ class ACESource(Source):
             now = time.perf_counter()
             if packet_id != last_id:
                 last_id, last_change = packet_id, now
-                evo = "acevo" in (self.phys.name or "")
-                tele = parse_physics(data, evo, self.susp_scale_m, max(self._max_rpm_seen, 6000.0))
+                if self.kind == "ac" and struct.unpack_from("<i", data, OFF["currentMaxRpm"])[0] > 0:
+                    self.kind = "acc"            # only Competizione's (EVO-shaped) page fills this in
+                full = self.kind != "ac"
+                fallback = max(self._max_rpm_seen, 6000.0) if full else (self._static_max_rpm()
+                                                                         or max(self._max_rpm_seen, 6000.0))
+                tele = parse_physics(data, full, self.susp_scale_m, fallback)
+                self.status = f"{KIND_STATUS[self.kind]} ({self.phys.name})"
                 self._max_rpm_seen = max(self._max_rpm_seen, tele.rpm)
                 live = True
                 if self.gfx.is_open:
@@ -187,14 +211,17 @@ class ACESource(Source):
                     live = status == AC_LIVE
                 tele.active = live and (tele.engine_running or tele.rpm > 0 or tele.speed > 0.5)
                 tele.raw = data                  # the whole physics page, so a logged drive replays byte-exact
+                tele.game = "assetto_corsa" if self.kind == "ac" else "ace"
                 self.publish(tele)
             elif now - last_change > 5.0:
                 # game closed or session ended: drop the mapping and wait for a fresh one
                 self.phys.close()
                 self.gfx.close()
+                self.static.close()
             time.sleep(self.poll_period())
         self.phys.close()
         self.gfx.close()
+        self.static.close()
 
 
 def _c01(x: float) -> float:

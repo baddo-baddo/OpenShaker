@@ -2,6 +2,66 @@
 
 All notable changes to OpenShaker are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-27
+
+### Added
+- **Direct oscillator effects, on by default** in the Forza games, the Assetto Corsa games and
+  BeamNG.drive.
+  - Synthesizes clean sine, square and triangle oscillator voices updated on every telemetry frame,
+    with a dB-linear strength law and four-corner mono summing, replacing the 1.0 curve-fitted
+    approximations. Refer to [Direct oscillator synthesis](../README.md#direct-oscillator-synthesis)
+    in the README.
+  - Scored against held-out lap recordings, direct oscillator synthesis improved spectral distance
+    over the 1.0 fitted presets across every game (Forza Motorsport `2.18 -> 2.07`, Forza Horizon
+    `3.16 -> 1.79`, Assetto Corsa EVO `2.27 -> 2.25`, BeamNG.drive `1.85 -> 1.45`), with ~23 ms
+    median live gear-shift latency.
+  - Effects played by the direct oscillator engine:
+    - Forza Motorsport, Forza Horizon 5 and 6: Engine RPM, Gear shift, Wheel lock, Wheel slip,
+      Suspension bumps, Kerbs / rough road, Collisions, G-force rumble and the Shift indicator.
+    - Assetto Corsa EVO and Competizione: Engine RPM, Gear shift, Wheel lock, Wheel slip, ABS pulse,
+      Suspension bumps, Collisions and G-force rumble.
+    - Assetto Corsa: Engine RPM, Gear shift, Wheel lock, Wheel slip, Suspension bumps, Kerbs / rough
+      road (off-track tyre dirt texture), Collisions and G-force rumble.
+    - BeamNG.drive: Engine RPM, Gear shift and Wheel lock. With Motion Sim on, also Suspension bumps,
+      Collisions and G-force rumble.
+  - The fitted presets play all remaining effects in these games, and all effects in Trackmania.
+  - **Advanced... > Direct oscillator effects**: Untick this box to use the 1.0 fitted presets for
+    all games.
+  - **For these effects, a small slider movement makes a large change.** 100 % is the calibrated
+    level, as before, and the slider scales the full dB range of the effect - move it in small steps.
+    The output limiter continues to keep the signal below full scale.
+  - OpenShaker schedules each telemetry frame 10 ms after arrival at its exact sample offset, rather
+    than sampling only the newest frame once per 10 ms audio block.
+- **OpenShaker identifies Assetto Corsa Competizione and Assetto Corsa as separate games.** Each
+  game has its own preset.
+  - Competizione sends the same data as Assetto Corsa EVO and gets the same effects.
+  - Assetto Corsa sends less data (no ABS pulse) and reads the car's rev limit from its static page.
+  - Neither game has had a live rig test yet; if you drive them,
+    [send your results](https://github.com/baddo-baddo/OpenShaker/issues/new/choose).
+- **A preset "Other games (untuned)"** for any source without a dedicated preset.
+- **Undo and redo** for strengths, on/off switches, Master and **Reset preset to calibrated**:
+  Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z.
+- **Keyboard shortcuts** for window actions (Ctrl+E Haptics on, Ctrl+T Test tone, Ctrl+, Advanced,
+  and more in the guide).
+- **Right-click menus:** on the name, number or bar of an effect (on/off, 100 %, undo, reset), on the
+  Master number (100 %) and on an empty part of the Telemetry frame (copy the readouts).
+- **The window remembers its dimensions and position.**
+- In the Advanced dialog, Enter is OK and Esc is Cancel.
+
+### Changed
+- **Shorter, consistent labels in the window and tray:**
+  - The tray shows the preset's display name (for example `Preset: Forza Horizon 5`) instead of the
+    profile folder name.
+  - The window shows the output level in `dBFS`, matching the tray.
+  - The source line for the three Assetto Corsa games reads `Assetto Corsa (shared memory)`.
+  - In the Advanced dialog, two labels read `Assetto Corsa` instead of `ACE`.
+- **Proportional output-limiter release:** after a signal far above full scale, the output limiter
+  recovers at a steady output rate (~0.85/s) instead of snapping back in a few milliseconds.
+- **OpenShaker reserves ~480 MB less memory** (~30 MB vs ~510 MB on a 16-thread CPU) by limiting
+  NumPy's OpenBLAS pool to one thread in the app; audio output is byte-identical.
+- For developers: calibration tools can pack BeamNG telemetry in the sensor sign/gravity convention
+  (`outgauge_mod`), and profile-fitting tools always measure the fitted presets (`exact=False`).
+
 ## [1.0.3] - 2026-09-28
 
 ### Fixed
@@ -94,6 +154,7 @@ The first public release.
 - One-screen installer without administrator rights; clean uninstall.
 - **Send feedback / report a bug** in the tray menu, and issue forms for bugs, feel reports and ideas.
 
+[1.1.0]: https://github.com/baddo-baddo/OpenShaker/releases/tag/v1.1.0
 [1.0.3]: https://github.com/baddo-baddo/OpenShaker/releases/tag/v1.0.3
 [1.0.2]: https://github.com/baddo-baddo/OpenShaker/releases/tag/v1.0.2
 [1.0.1]: https://github.com/baddo-baddo/OpenShaker/releases/tag/v1.0.1

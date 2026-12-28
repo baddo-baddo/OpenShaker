@@ -140,7 +140,7 @@ def cached_render(session: Path, profile: Path, effect: str, sr: int, secs: floa
     # limiter, which they never reach live at their real gain; the scaled-back render stays linear in the gain.
     g = float(cfg["effects"][effect].get("gain", 1.0))
     g = g if g > 1e-6 else 1.0
-    y = render_offline(frames, secs, cfg, [effect], sr=sr, seed=seed)
+    y = render_offline(frames, secs, cfg, [effect], sr=sr, seed=seed, exact=False)
     peak = float(np.abs(y).max()) if y.size else 0.0
     # An effect loud enough to reach the limiter alone (one-shots at full scale do) is no longer linear in its gain.
     # Render it below the knee instead and scale that back. The peak of a limited render understates the real one,
@@ -153,7 +153,7 @@ def cached_render(session: Path, profile: Path, effect: str, sr: int, secs: floa
         quiet = config.load(None)
         config.apply_profile(quiet, profile)
         quiet["effects"][effect]["gain"] = g * s
-        y = render_offline(frames, secs, quiet, [effect], sr=sr, seed=seed)
+        y = render_offline(frames, secs, quiet, [effect], sr=sr, seed=seed, exact=False)
         peak = float(np.abs(y).max()) if y.size else 0.0
     y = y / (g * s)
     np.save(f, y.astype(np.float32))
@@ -170,7 +170,7 @@ def cached_full_render(session: Path, profile: Path, effects: list[str], sr: int
         return np.load(f)
     cfg = config.load(None)
     config.apply_profile(cfg, profile)
-    y = render_offline(frames, secs, cfg, list(effects), sr=sr, seed=seed)
+    y = render_offline(frames, secs, cfg, list(effects), sr=sr, seed=seed, exact=False)
     np.save(f, y.astype(np.float32))
     return y
 

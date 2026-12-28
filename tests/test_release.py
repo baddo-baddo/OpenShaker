@@ -30,7 +30,7 @@ from openshaker.sources.forza import ForzaSource                                
 from openshaker.sources.trackmania import TrackmaniaSource                       # noqa: E402
 from fakes import close_window, fake_registry, no_optional_outputs, tk_root                                                  # noqa: E402
 
-SHIPPED_PROFILES = ("forza_motorsport", "forza_horizon", "ace", "beamng", "trackmania")
+SHIPPED_PROFILES = ("forza_motorsport", "forza_horizon", "ace", "beamng", "trackmania", "generic")
 
 
 def free_port(kind=socket.SOCK_DGRAM):
@@ -478,7 +478,7 @@ class PackagingTests(unittest.TestCase):
         self.assertIn(f'#define AppName "{APP_NAME}"', iss)
         self.assertIn(f"AppMutex={single_instance.MUTEX_NAME}", iss)
         self.assertIn("PrivilegesRequired=lowest", iss)
-        self.assertIn("\nAppPublisher=baddo & Claude\n", iss.replace("\r\n", "\n"), "published by the maintainer and Claude")
+        self.assertIn("\nAppPublisher=baddo & Gemini\n", iss.replace("\r\n", "\n"), "published by the maintainer and Gemini")
         # one screen, one click (the maintainer: "just a double click away from being set up"): the Tasks page
         # with both boxes ticked and an Install button, then setup closes and starts the app
         for page in ("Welcome", "Dir", "ProgramGroup", "Ready", "Finished"):

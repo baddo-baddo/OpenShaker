@@ -5,7 +5,7 @@ OpenShaker itself is released under the MIT License: see LICENSE.txt next to thi
 the source code). The installed program also contains the following third-party components, each
 under its own licence. Full licence texts follow the list.
 
-* Python 3.13.0
+* Python 3.13.17
   Licence: PSF-2.0 (plus the components listed in its licence)
   Project: https://www.python.org
   python313.dll, the standard library and its Windows DLLs (OpenSSL for the update check's HTTPS, libffi, zlib, bzip2, XZ, expat, mpdecimal, HACL* ...). Its LICENSE.txt (which includes OpenSSL's Apache License 2.0) and the licences of the software it incorporates follow below.
@@ -67,7 +67,7 @@ under its own licence. Full licence texts follow the list.
 
 
 ------------------------------------------------------------------------------
-Python 3.13.0 - LICENSE.txt
+Python 3.13.17 - LICENSE.txt
 ------------------------------------------------------------------------------
 
 A. HISTORY OF THE SOFTWARE
@@ -717,7 +717,7 @@ terms specified in this license.
 
 
 ------------------------------------------------------------------------------
-Python 3.13.0 - Licenses and Acknowledgements for Incorporated Software
+Python 3.13.17 - Licenses and Acknowledgements for Incorporated Software
 ------------------------------------------------------------------------------
 
 CPython 3.13 - the section "Licenses and Acknowledgements for Incorporated Software" of its

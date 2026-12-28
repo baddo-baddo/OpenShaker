@@ -14,7 +14,7 @@ How to download and install OpenShaker, what the installer does, and the first t
 
 - The installer installs **for your Windows account only**, with **no admin prompt**, to `%LOCALAPPDATA%\Programs\OpenShaker`. It needs 64-bit Windows.
 - There is **one screen** with two options, both ticked by default:
-  - **Start OpenShaker with Windows (it waits in the notification area)**
+  - **Start OpenShaker with Windows (it waits in the tray)**
   - **Create a desktop shortcut**
 
   Run over an installed copy, the boxes start from what you have now instead, and unticking one removes that entry ([Updating by hand](Start-With-Windows-Updates-and-Uninstalling.md#updating-by-hand)).
