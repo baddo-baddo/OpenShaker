@@ -17,13 +17,12 @@
 </p>
 
 <p align="center">
-  <a href="docs/HOW_IT_WAS_TUNED.md"><img src="docs/images/hapticonnect_vs_openshaker.png" width="49%" alt="Spectrograms of the HaptiConnect output and of the OpenShaker fitted preset (version 1.0) for the same Forza Motorsport lap. We did not use this lap to tune the preset. The engine sweeps, gear shifts and bumps are the same. The difference in loudness is 0.2 dB."></a>
+  <a href="docs/HOW_IT_WAS_TUNED.md"><img src="docs/images/hapticonnect_vs_openshaker.png" width="49%" alt="Spectrograms of HaptiConnect and the OpenShaker 1.0 fitted preset on a held-out Forza Motorsport lap not used in tuning. The engine sweeps, gear shifts and bumps match within 0.2 dB."></a>
   <img src="docs/images/window.png" width="49%" alt="The OpenShaker window while Forza Horizon 5 is driving: the preset, live telemetry, the output level and the fourteen effect sliders">
 </p>
 <p align="center">
-  <sub>Left: HaptiConnect and the OpenShaker fitted preset (version 1.0) on one Forza Motorsport lap.
-  We did not use this lap to tune the preset. The difference is 0.2 dB
-  (<a href="docs/HOW_IT_WAS_TUNED.md">how we tuned it</a>). Right: the OpenShaker window.</sub>
+  <sub>Left: HaptiConnect vs. the OpenShaker 1.0 fitted preset on a held-out Forza Motorsport lap (0.2 dB difference;
+  <a href="docs/HOW_IT_WAS_TUNED.md">how we tuned it</a>). Right: the OpenShaker window.</sub>
 </p>
 
 OpenShaker is a small Windows app that reads what your racing game reports - engine revs, gear
@@ -60,18 +59,17 @@ next to the clock; opening OpenShaker from the Start menu again also brings the 
 
 ### Game setup
 
-| Game | In the game | Notes |
-|---|---|---|
-| Forza Horizon 5 / 6 | Settings > HUD and Gameplay > **Data Out: On**, IP `127.0.0.1`, port `5555` | |
-| Forza Motorsport | Same setting, format **Car Dash** | Not Sled: it has no gear or pedal data, so gear shifts never play |
-| Assetto Corsa EVO | Nothing to set | |
-| Assetto Corsa Competizione, Assetto Corsa | Nothing to set | OpenShaker identifies these games since 1.1.0. Each game has its preset. We did not do a drive test. |
-| BeamNG.drive | Options > Other: tick **OutGauge** and **Motion Sim**, and leave both on `127.0.0.1` port `4444` | OutGauge gives engine, gears and pedals; Motion Sim gives crashes, bumps and wheel lock |
-| Trackmania | 0. Install Openplanet from [openplanet.dev](https://openplanet.dev) (most Trackmania players already have it). 1. In the game press F3, then Openplanet > Plugin Manager, and install **Data Sender** (by ar). That's all: OpenShaker starts Data Sender's service and changes its broadcast interval from the default 100 ms to 0 (every frame), so it sends often enough to feel bumps and crashes. It changes nothing else, and leaves an interval you chose yourself alone | **Needs Openplanet** (free, 1.26 or newer) and Data Sender 2.0, allowed where you drive. If you raise Data Sender's vehicle state rate, set its TCP max telemetry msgs/s to 0 as well, or the data stops for a moment every second |
+| Game | In-game setting |
+|---|---|
+| **Forza Horizon 5 / 6** | **Settings > HUD and Gameplay > Data Out: On**, IP `127.0.0.1`, port `5555` |
+| **Forza Motorsport** | **Settings > HUD and Gameplay > Data Out: On**, IP `127.0.0.1`, port `5555`, format **Car Dash** (not **Sled**, which omits gears and pedals) |
+| **Assetto Corsa EVO** | None |
+| **Assetto Corsa Competizione, Assetto Corsa** | None *(added in 1.1.0, untested in-game)* |
+| **BeamNG.drive** | **Options > Other** > tick **OutGauge** and **Motion Sim**, both set to `127.0.0.1` port `4444` |
+| **Trackmania** | Install [Openplanet](https://openplanet.dev) (1.26+), press **F3** in the game, and install **Data Sender** from **Openplanet > Plugin Manager**. OpenShaker starts and configures it automatically ([Trackmania guide](docs/wiki/Trackmania.md)). |
 
-**Forza on an Xbox or another PC:** point Data Out at this PC's network address, set
-**Advanced... > Forza listen address** to `0.0.0.0`, and allow OpenShaker through Windows Firewall
-when asked. Otherwise OpenShaker only listens to games on this PC.
+**Forza on an Xbox or another PC:** Set the game's **Data Out** IP to this PC's network address, set
+**Advanced... > Forza listen address** to `0.0.0.0`, and allow OpenShaker through Windows Firewall.
 
 ## Direct oscillator synthesis
 
@@ -108,9 +106,9 @@ oscillator effects were scored against recorded HaptiConnect laps and tested in 
 ([how we tuned them](docs/HOW_IT_WAS_TUNED.md)). OpenShaker is a new project, and your setup may differ
 from the rig used to tune it.
 
-[![The distance between the fitted presets and the HaptiConnect output for each game, from the first profile to version 1.0.0. The distance decreases with each tuning step. We did not use these drives for the last fits.](docs/images/improvement.png)](docs/HOW_IT_WAS_TUNED.md)
+[![Spectral distance between the 1.0 fitted presets and HaptiConnect for each game across tuning iterations, evaluated on held-out drives not used in the final fits.](docs/images/improvement.png)](docs/HOW_IT_WAS_TUNED.md)
 
-*This chart shows the fitted presets until version 1.0.0.*
+*1.0 fitted-preset spectral distance across tuning steps on held-out laps.*
 
 Reports are very welcome - bugs, and just as much "how it feels on my setup":
 **[open an issue](https://github.com/baddo-baddo/OpenShaker/issues/new/choose)**, or pick **Send
@@ -156,16 +154,15 @@ For developers: [development notes](docs/DEVELOPMENT.md), [calibration tools](do
   It stays off, even after a restart, until you tick it again or press **Restart haptics**.
 - Each game has its own **preset**. Every effect has an on/off box and a **strength** slider, where
   100 % is the calibrated level. Changes save themselves.
-- Click a slider to move it to that position. To type a value, click the number adjacent to the
-  slider. Enter or a click in a different position applies the value, and Esc cancels it. The same
-  procedure applies to Master, in percent. Ctrl+Z undoes a change. The guide gives the other
-  [shortcuts](docs/wiki/The-Main-Window.md#keyboard-shortcuts-undo-and-right-click-menus).
+- Click anywhere on a slider to jump there, or click the number next to a slider (or Master) to type
+  an exact percentage (`Enter` or click away to apply, `Esc` to cancel, `Ctrl+Z` to undo;
+  [all shortcuts](docs/wiki/The-Main-Window.md#keyboard-shortcuts-undo-and-right-click-menus)).
 - **Direct oscillator effects** (since 1.1.0, on by default): In the Forza games, the Assetto Corsa
   games and BeamNG.drive, most effects use [direct oscillator synthesis](#direct-oscillator-synthesis)
   instead of the 1.0 fitted curves. Because strength scales the full dB range, a small slider movement
   makes a large change - move the strength sliders in small steps. Untick
-  **Advanced... > Direct oscillator effects** to use the fitted presets. Refer to
-  [Effects overview](docs/wiki/Effects-Overview.md#direct-oscillator-effects).
+  **Advanced... > Direct oscillator effects** to use the fitted presets (see
+  [Effects overview](docs/wiki/Effects-Overview.md#direct-oscillator-effects)).
 - **Surface feel**, **Landings** and **Turbo & reactor boost** only work in Trackmania, the only game
   that reports surfaces, jumps and boosts. The **Grip limit warning** is on for Trackmania: it pulses as
   a corner builds toward a slide on dirt, grass, sand, snow, ice and wet roads. On tarmac the Stadium
@@ -238,8 +235,8 @@ your PC can play sound to should work. Only the ButtKicker PRO has been tested s
 - Other bass shakers on any amplifier, such as the Dayton Audio BST-1 or TT25 and the AuraSound AST-2B-4.
 - Any Windows audio output that feeds a shaker amplifier: line or headphone out, USB, optical or HDMI.
 - Windows 10.
-- Assetto Corsa Competizione (the same data and effects as Assetto Corsa EVO) and Assetto Corsa (basic
-  effects). Each game has its preset.
+- Assetto Corsa Competizione (same telemetry and effects as Assetto Corsa EVO) and Assetto Corsa
+  (basic effects), each with its own preset.
 - Forza Horizon 4 (sends the same data as Forza Horizon 5).
 
 On a different shaker or amplifier:
@@ -317,8 +314,8 @@ What the app does, in plain words:
 - **It turns numbers into low-frequency sound.** Each effect - engine, gear shift, bumps, kerbs,
   crashes, acceleration, wheel lock and slip, ABS, shift light - is a small synthesizer driven by
   those numbers. Their sum is played to the shaker, which is simply an audio device to Windows.
-- **We tuned the fitted presets against HaptiConnect.** There was no update of HaptiConnect, the
-  ButtKicker software, after version 2.7.0 of June 2025 (refer to
+- **We tuned the fitted presets against HaptiConnect.** HaptiConnect had no update after version 2.7.0
+  of June 2025 (see
   [Direct oscillator synthesis](#direct-oscillator-synthesis)), and in the maintainer's
   experience its timing was unreliable - on Forza Horizon 5 the delay was sometimes random, and on
   Forza Motorsport it drifted over a session ([details](docs/HOW_IT_WAS_TUNED.md)). Its feel was still
@@ -334,7 +331,7 @@ What the app does, in plain words:
   play 0 to 1.3 dB quieter until its acceleration and road-rumble sounds are reproduced exactly. How it was tuned: [docs/HOW_IT_WAS_TUNED.md](docs/HOW_IT_WAS_TUNED.md).
 - **Since version 1.1.0, most effects use direct oscillator synthesis.** Direct oscillator effects
   compute clean sine, square and triangle tones on every telemetry frame with a dB-linear strength law
-  (refer to [Direct oscillator synthesis](#direct-oscillator-synthesis)). They play by default in the
+  (see [Direct oscillator synthesis](#direct-oscillator-synthesis)). They play by default in the
   Forza games, the Assetto Corsa games and BeamNG.drive, and scored closer on held-out recorded laps
   than the 1.0 fitted presets across all four games. The fitted presets play all remaining effects;
   untick **Advanced... > Direct oscillator effects** to use the fitted presets for everything.

@@ -6,16 +6,16 @@ Which setting to change in each game, how OpenShaker receives the data, and how 
 
 ## At a glance
 
-| Game | What to set in the game | How OpenShaker gets the data | Preset it uses | How well it was tested |
+| Game | In-game setting | How OpenShaker gets the data | Preset | How well it was tested |
 |---|---|---|---|---|
-| **Forza Motorsport** | Data Out **On**, IP `127.0.0.1`, port `5555`, format **Car Dash** | Listens on UDP port 5555 | Forza Motorsport | Live: 8 laps, all within 0.4 dB of HaptiConnect |
-| **Forza Horizon 5 / 6** | Data Out **On**, IP `127.0.0.1`, port `5555` | Listens on UDP port 5555. It tells 5 and 6 apart by which game program is running | Forza Horizon 5 or Forza Horizon 6 | Live: laps play 0 to 1.3 dB quieter than HaptiConnect |
-| **Assetto Corsa EVO** | Nothing | Reads the game's shared memory (no port) | Assetto Corsa EVO | Live and felt. Compared with HaptiConnect's ACE plugin through a replay: +0.4 and -0.5 dB (scored at one copy's level; the recordings likely hold HaptiConnect's output twice) |
-| **BeamNG.drive** | Options > Other: tick **OutGauge** and **Motion Sim**, both `127.0.0.1` port `4444` | Listens on UDP port 4444 | BeamNG.drive | Live: within 0.6 dB. Crash, bump and wheel-lock strengths not yet checked |
-| **Trackmania** | Install Openplanet and its **Data Sender** plugin | Connects to Data Sender on TCP port 28765 | Trackmania | Live and felt (Stadium car). All levels are first guesses |
-| Forza Horizon 4 *(untested)* | Same as Horizon 5 | Same as Horizon 5 | The Horizon preset that is already active, otherwise Forza Horizon 5 | Should work: it sends the same data as Horizon 5 |
-| Assetto Corsa Competizione *(no drive test)* | Nothing | Same shared memory, with different names | Assetto Corsa Competizione | No drive test. It publishes the same data as Assetto Corsa EVO |
-| Assetto Corsa *(no drive test)* | Nothing | Same shared memory, with different names and with less data | Assetto Corsa | No drive test. Basic effects |
+| **Forza Motorsport** | **Settings > HUD and Gameplay > Data Out: On**, IP `127.0.0.1`, port `5555`, format **Car Dash** | Listens on UDP port 5555 | Forza Motorsport | Live: 8 laps, all within 0.4 dB of HaptiConnect |
+| **Forza Horizon 5 / 6** | **Settings > HUD and Gameplay > Data Out: On**, IP `127.0.0.1`, port `5555` | Listens on UDP port 5555. Tells 5 and 6 apart by the running game process | Forza Horizon 5 or Forza Horizon 6 | Live: laps play 0 to 1.3 dB quieter than HaptiConnect |
+| **Assetto Corsa EVO** | None | Reads the game's shared memory (no port) | Assetto Corsa EVO | Live and felt. Compared with HaptiConnect's ACE plugin through a replay: +0.4 and -0.5 dB (scored at one copy's level; the recordings likely hold HaptiConnect's output twice) |
+| **BeamNG.drive** | **Options > Other** > tick **OutGauge** and **Motion Sim**, both `127.0.0.1` port `4444` | Listens on UDP port 4444 | BeamNG.drive | Live: within 0.6 dB. Crash, bump and wheel-lock strengths not yet checked |
+| **Trackmania** | Install [Openplanet](https://openplanet.dev) (1.26+) and its **Data Sender** plugin (`F3` > **Openplanet > Plugin Manager**) | Connects to Data Sender on TCP port 28765 and starts it automatically | Trackmania | Live and felt (Stadium car). All levels are first guesses |
+| Forza Horizon 4 *(untested)* | **Settings > HUD and Gameplay > Data Out: On**, IP `127.0.0.1`, port `5555` | Listens on UDP port 5555 | Active Horizon preset, otherwise Forza Horizon 5 | Untested in-game. Uses the same telemetry format as Horizon 5 |
+| Assetto Corsa Competizione *(untested)* | None | Shared memory (ACC page names) | Assetto Corsa Competizione | Untested in-game. Publishes the same telemetry channels as Assetto Corsa EVO |
+| Assetto Corsa *(untested)* | None | Shared memory (AC page names, fewer channels) | Assetto Corsa | Untested in-game. Basic effects |
 
 **HaptiConnect** is ButtKicker's own app. The Forza, Assetto Corsa EVO and BeamNG presets were tuned to match the output of HaptiConnect 2.7.0 on a ButtKicker PRO. HaptiConnect doesn't support Trackmania, so the Trackmania levels are the maintainer's first guesses.
 
