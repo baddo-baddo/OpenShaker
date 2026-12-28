@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Games
 
-Setting up Forza Horizon 5 and 6, how OpenShaker tells them apart, what each effect does in them, and what is still different from HaptiConnect.
-
 > **Since version 1.1.0**, most effects in this game use [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects) by default. The effect details and known limits on this page describe the 1.0 fitted preset, which plays the remaining effects (and all effects when you untick **Advanced... > Direct oscillator effects**).
 
 ## Setup

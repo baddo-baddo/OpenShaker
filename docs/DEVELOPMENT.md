@@ -1,7 +1,6 @@
 # Development notes
 
-How OpenShaker is put together, the decisions behind it, and the traps that cost time. For how the
-profiles were fitted, see [CALIBRATION.md](CALIBRATION.md).
+Code layout, runtime data flow, configuration rules and installer packaging. For profile fitting and recording tools, see [CALIBRATION.md](CALIBRATION.md).
 
 ## Layout
 
@@ -60,8 +59,8 @@ tests/                python -m unittest discover -s tests
    raises is skipped, and NaN/inf never reach the output. The mix is scaled by the user's master and
    by `output_scale` (1 for games). Demo mode (`runtime.demo_engine`) is a preview, not a parity
    feature: the script stacks many events into a few seconds, so it plays at `DEMO_OUTPUT_SCALE` (0.4),
-   lowered per profile by `demo_output_scale()` - one offline render of the 24 s script with the active
-   settings, ~0.25 s - so it peaks at `DEMO_TARGET_DBFS` (-7) at most (BeamNG, at HaptiConnect's loud
+   lowered per profile by `demo_output_scale()` (one offline render of the 24 s script with the active
+   settings, ~0.25 s) so it peaks at `DEMO_TARGET_DBFS` (-7) at most (BeamNG, at HaptiConnect's loud
    BeamNG level, gets 0.12); its own limiter (`HapticEngine.mix_limiter`, None in games) caps the mix
    at `DEMO_MAX_DBFS` (-6.1), so a strength or Master raised during the Demo cannot push it past.
    test_templates.SafeLevelTests covers every shipped profile. The last stage is `PeakLimiter`,
@@ -113,8 +112,8 @@ law (`level_db`), and a mono sum of four corner channels.
   S at 0.5 and treats the strength as a plain volume. Master and the limiter apply as for the
   profile effects.
 - **Scoring.** `compare.render_offline(..., exact=None | True | False, exact_grid=1024)`: `exact=False`
-  renders the fitted profile whatever the config says - the fitting tools (`fit`, `optimize`) always
-  pass it - and `exact_grid=1024` lands voice changes on a 1024-sample grid, for scoring against
+  renders the fitted profile whatever the config says (the fitting tools `fit` and `optimize` always
+  pass it), and `exact_grid=1024` lands voice changes on a 1024-sample grid, for scoring against
   recordings. Live play never uses the grid.
 - When the sending game falls silent for `exact.STALE_S` (0.2 s), every voice stops.
 - Tests: `tests/test_exact.py`, effect by effect against the written rules.
@@ -156,7 +155,7 @@ law (`level_db`), and a mono sum of four corner channels.
   flags `_resave`; the window then writes the slimmer file back once.
 - **No profile chosen yet** (a fresh `config.json`, or Demo before any game) means
   `config.FALLBACK_PROFILE` (Forza Motorsport), never the synthetic DEFAULTS, which run close to full
-  scale. `config.load(None)` - used by the tools and tests - still gives the bare DEFAULTS.
+  scale. `config.load(None)` (used by the tools and tests) still gives the bare DEFAULTS.
 - A **profile** (`profiles/<name>/profile.json`) overrides effect parameters, including absolute
   gains. `apply_profile()` first resets effects to `base_effects()`, because a profile only overrides
   the keys it defines and stacking profiles used to leak the previous one's gains.
@@ -171,7 +170,7 @@ law (`level_db`), and a mono sum of four corner channels.
 - **Migrations on load:** `_migrate_games()` splits an old single Forza Horizon entry;
   `_migrate_profile_names()` rewrites paths and preset keys that still use the pre-1.0 folder names
   (`config.RENAMED_PROFILES`); `_migrate_ace_profile()` moves an ACE entry that still points at the
-  Forza Motorsport profile (ACE's own `profiles/ace` since 2026-09-18) - presets are per game, so the
+  Forza Motorsport profile (ACE's own `profiles/ace` since 2026-09-18). Presets are per game, so the
   ACE strengths come along. Profile paths stay relative (`profiles/...`); `resolve_profile()` looks
   next to `config.json` first and then in the bundle, and `relative_profile()` saves them relative to
   either. Paths written into shared files go through `config.portable_path()`.
@@ -183,7 +182,7 @@ law (`level_db`), and a mono sum of four corner channels.
 byte 0 = reverse, 11 = neutral. SurfaceRumble is a per-wheel surface-material code, not a 0-1
 roughness: Forza Motorsport sends 0-2.6 (its kerb codes 0.24, 1.5 and 2.6 come with WheelOnRumbleStrip),
 Horizon sends 0, 0.12, 0.24 and 0.6 and never sets the rumble-strip flag. FH5 and
-FH6 are identical on the wire, so `Runtime._horizon_key()` asks `procs.is_running()` - a toolhelp
+FH6 are identical on the wire, so `Runtime._horizon_key()` asks `procs.is_running()`, a toolhelp
 snapshot through ctypes, because starting `tasklist` would flash a console in the windowless app.
 
 **Assetto Corsa EVO** (`sources/ace.py`). Named file mappings `Local\acevo_pmf_physics` (800 bytes,
@@ -228,7 +227,7 @@ Motorsport's laws with `meta.tuned` false); none of today's sources does.
 newline-delimited JSON. Subscribe with `{"type":"subscribe","sources":["vehicle_state"]}`; the
 plugin's own rate cap (`tcp.set_max_telemetry_messages_per_second`) is left alone. Each wheel appears twice (flat `FL.slip/damper`
 and nested `vehicleState.wheels.frontLeft.slipCoef/damperLen`); both are read. `SlipCoef` is 0 while
-gripping and positive once sliding, so it marks the slide, not the approach - the grip warning comes
+gripping and positive once sliding, so it marks the slide, not the approach. The grip warning comes
 from sideways load and body slip instead. Surface ids follow `enum class EPlugSurfaceMaterialId` in
 Openplanet's `Openplanet.h`; beware the similar `CAudioSourceSurface::ESurfId` and
 `EGameplaySpecialType` enums in the same header. Wheel spin and lock come from a rolling radius the
@@ -293,34 +292,33 @@ bit for bit as before (checked against the previous `SuspensionEffect` on every 
 - `engine`: the BeamNG rev-limiter voice (`rev_voice_amp` > 0 turns it on): on at `rev_voice_frac`
   0.98 x max_rpm, carrier 0.99 x max_rpm / 120 Hz, sinusoidal AM 10 Hz depth 0.65, optional
   `rev_voice_hold_hz` (11.72) for HaptiConnect's sampled on/off. The engine duck under it is
-  `PeakLimiter`'s, as in HaptiConnect - fit the voice through the limiter, on the full mix.
+  `PeakLimiter`'s, as in HaptiConnect (fit the voice through the limiter, on the full mix).
 - `shift_indicator`: `min_gear` with `below_min_gear_scale` (default 0, silent below it).
 
 **No recorded audio ships.** One-shot effects (gear shift, collision, suspension bump) play a
-`template` generated by `effects/base.synth_template()` from a handful of numbers - waveform shape
-(`sine`, `square`, `saw`), base frequency, duration, attack/release fades, optional exponential decay,
-extra harmonics and a peak `level` - and the kerb buzz loops a cycle built by `synth_cycle()` from
-five harmonic weights (`wavetable_harmonics`). The numbers were measured on HaptiConnect's output; the
-recordings themselves stay out of the repository. `sample` (a WAV) and `wavetable` (an .npy cycle) still
-load for profiles the analysis tools learn locally. A template or cycle that fails to build falls back
+`template` generated by `effects/base.synth_template()` from numeric parameters (waveform shape
+`sine`/`square`/`saw`, base frequency, duration, attack/release fades, optional exponential decay,
+extra harmonics and peak `level`), and the kerb buzz loops a cycle built by `synth_cycle()` from
+five harmonic weights (`wavetable_harmonics`). Parameters were measured on HaptiConnect's output while recordings stay local. `sample` (a WAV) and `wavetable` (an .npy cycle) still
+load for profiles learned locally by the analysis tools. A template or cycle that fails to build falls back
 to the effect's synthesized thump or buzz.
 
 ## Audio
 
 - Only shared host APIs are used, ranked WASAPI, DirectSound, MME. **WDM-KS is never picked on its
-  own:** it is an exclusive kernel stream, so taking it locks out every other app and every second
+  own.** It is an exclusive kernel stream, so taking it locks out every other app and every second
   stream of our own. The test tone once failed with `WdmSyncIoCtl: DeviceIoControl GLE = 0x490` for
-  exactly this reason. Loopback capture only sees the shared mixer, so a WDM-KS stream is invisible to
-  it - a second process measuring "audio reaches the device" proves nothing about the host API.
+  this reason. Loopback capture only sees the shared mixer, so a WDM-KS stream is invisible to
+  it (a second process measuring "audio reaches the device" does not verify the host API).
 - PortAudio snapshots the device list when it initialises; an app started at boot can hold a list
   from before a USB shaker enumerated. `refresh_devices()` rescans on every start (never with a stream
   open).
 - Device names are matched exactly first, then as a substring, ignoring Windows' "2- " renumbering.
   A missing device raises `DeviceNotFound`; there is no fallback to another output. Only an empty
   name, "(Windows default output)", follows Windows, whose default can become the speakers when the
-  shaker is unplugged - hence the README's advice to pick the shaker by name.
+  shaker is unplugged, which is why the README advises picking the shaker by name.
 - The test tone is mixed into the running stream rather than opening a second one. It is added after
-  the master, at 0.8 peak - about as strong as the hardest hits - and after the Demo's own limiter, so
+  the master, at 0.8 peak (about as strong as the hardest hits) and after the Demo's own limiter, so
   it plays as strong in Demo as in a game; the output limiter still holds the sum at 0.985.
 - A device that stops playing is noticed: `AudioOutput.alive` turns false once PortAudio's
   finished_callback fires, the stream is no longer active, or no audio callback arrived for 2 s
@@ -335,8 +333,8 @@ repository, to drive something beside the shaker. `load_optional_outputs()` impo
 `OPTIONAL_PACKAGES` as `openshaker.<name>`, a name built at run time, and calls its `make_output()`
 (no arguments), which returns an output object (duck-typed: `start(ctx)`, `stop()`,
 `on_preset(preset, profile)`, `status()`, `close()`, and for the window `build_row(parent)`,
-`tray_line()`, `stop_now()`, plus optional `label` and `stop_label` strings). A package that cannot be imported - absent, or missing something it
-needs - gives nothing and no message; a `make_output()` that raises gives a one-time message. Only the
+`tray_line()`, `stop_now()`, plus optional `label` and `stop_label` strings). A package that cannot be imported (absent, or missing something it
+needs) gives nothing and no message; a `make_output()` that raises gives a one-time message. Only the
 window passes outputs to `Runtime(..., outputs=...)`, so the console runner, `--log` recordings and
 the tests never arm one. The Runtime starts outputs last (once everything else is up) with an
 `OutputContext` (sources, cfg, demo, log_dir, preset()), calls `on_preset()` after a profile switch,
@@ -499,8 +497,8 @@ that every name in `OPTIONAL_PACKAGES` is in both guards.
   and the single-instance listener has another, so every callback goes through `App.run_on_ui()`,
   which `App.poll()` drains. Calling Tk directly from those threads fails silently.
 - There is no Start/Stop, only the **Haptics on** switch (`App.set_haptics`; the tray's item calls
-  `toggle_haptics` through `run_on_ui`). Off stops the runtime - audio stream, game ports, optional
-  outputs - clears `_keep_running` so nothing restarts it, and is saved (`haptics_on: false`) so it
+  `toggle_haptics` through `run_on_ui`). Off stops the runtime (audio stream, game ports, optional
+  outputs), clears `_keep_running` so nothing restarts it, and is saved (`haptics_on: false`) so it
   survives a restart. `start()` turns the switch on, so **Restart haptics** is also the way back;
   changes that need a fresh runtime (Games/Demo, the device, Advanced) go through `_restart_if_on()`
   and wait while it is off. `--no-start` is off for one launch and saves nothing. While the switch is
@@ -514,8 +512,7 @@ that every name in `OPTIONAL_PACKAGES` is in both guards.
   when it builds the menu, so the window calls `Tray.update_menu()` whenever a tick changes (this
   switch, and Start with Windows from its box, its tray item or the first-run question).
 - The tray's **Send feedback / report a bug** opens `FEEDBACK_URL` (the repository's issue forms)
-  with `webbrowser` (os.startfile on Windows, no shell). Nothing is attached or sent - no log, no
-  system data; if no browser opens, the message line shows the address.
+  with `webbrowser` (`os.startfile` on Windows, no shell). Nothing is attached or sent automatically. If no browser opens, the message line shows the URL.
 - A launch that can neither become the single instance nor reach the running one (a hung copy, or
   another program on port 49731) writes the reason to `logs/gui_error.log` and shows it, instead of
   silently doing nothing; so does any exception before the window exists.
@@ -530,7 +527,7 @@ that every name in `OPTIONAL_PACKAGES` is in both guards.
   preset, a half-typed strength is dropped (the message says so) and a held strength drag ends
   (`SliderGrip.held`, `end_slider_drags`). Master is not per preset: its number and drag carry on.
 - GUI tests: `tests/fakes.tk_root()` makes every Tk root (withdrawn, or off screen, invisible and
-  disabled when click positions matter) and hands the foreground straight back - Windows can give a
+  disabled when click positions matter) and hands the foreground straight back, because Windows can give a
   new process's first Tk window the foreground. `close_window()` cancels its timers before destroying
   it. Key presses cannot be event_generate'd without the keyboard focus, so tests run the bound
   handler (`test_gui_input.fire`).
@@ -544,10 +541,10 @@ that every name in `OPTIONAL_PACKAGES` is in both guards.
   adds the same entry on start (`autostart.ensure_start_menu_entry()`, in a background thread;
   `python -m openshaker.autostart startmenu` does it by hand): pythonw.exe + `openshaker\app.pyw`
   with the app icon, written through the shell's WScript.Shell object by a windowless PowerShell. An
-  entry that already exists - an installed copy's - is never replaced.
+  entry that already exists (an installed copy's) is never replaced.
 - The running app holds the named mutex `OpenShakerRunning`; the installer's `AppMutex` uses it to ask
   the user to quit OpenShaker before an update or uninstall. Before that check (Inno runs
-  `InitializeSetup` / `InitializeUninstall` first - verified with a test installer), the installer runs
+  `InitializeSetup` / `InitializeUninstall` first, verified with a test installer), the installer runs
   the installed `OpenShaker.exe --quit`: the single-instance listener passes "quit" to `App.quit_app`,
   and `--quit` returns once the port and the mutex are free (at most 10 s). `python -m openshaker.gui
   --quit` does the same for a copy run from source, and also stops a console run.
@@ -567,13 +564,13 @@ that every name in `OPTIONAL_PACKAGES` is in both guards.
    the pins were made with; numpy 2.5.3 alone needs 3.12+). Running from source needs only 3.10+.
    Cleans `%TEMP%\OpenShaker-build` (or `-BuildDir`) and makes a venv there with `requirements.txt` and PyInstaller at the exact versions in
    `installer/constraints.txt`; a package in that venv without a pin fails the build, so every rebuild
-   bundles - and lists in the notices - the same versions.
+   bundles (and lists in the notices) the same versions.
 2. Regenerates `installer/THIRD-PARTY-NOTICES.txt` with `installer/third_party_notices.py` from that venv, so the
    versions and licence texts are the bundled ones: every licence file in each package's `.dist-info`
    (all of `licenses/`, headed by its own path, e.g. numpy's `numpy/fft/pocketfft/LICENSE.md`), Python's
-   `LICENSE.txt`, and `installer/cpython-3.13-incorporated-licenses.txt` - the "Licenses and
-   Acknowledgements for Incorporated Software" section of CPython's documentation (expat, libmpdec,
-   mimalloc, zlib ...), converted from the copy a Python 3.13.0 install keeps in `Doc\html` - plus
+   `LICENSE.txt`, and `installer/cpython-3.13-incorporated-licenses.txt` (the "Licenses and
+   Acknowledgements for Incorporated Software" section of CPython's documentation: expat, libmpdec,
+   mimalloc, zlib, converted from the copy a Python 3.13.0 install keeps in `Doc\html`), plus
    `installer/hacl-star-LICENSE.txt`, the MIT licence of HACL* (hashlib's MD5/SHA code in the Python
    DLL), which those docs do not list: it is the header of each `Modules/_hacl` file in CPython 3.13.0.
    The script refuses to run without either file.
@@ -598,10 +595,10 @@ that every name in `OPTIONAL_PACKAGES` is in both guards.
    version comes only from `openshaker/__init__.py`; the .iss refuses to compile without it.
 
 The installer is per-user (`PrivilegesRequired=lowest`, `{autopf}` = `%LOCALAPPDATA%\Programs`) and
-has one screen: the Tasks page - Start with Windows and a desktop shortcut, both ticked - whose button
+has one screen: the Tasks page (Start with Windows and a desktop shortcut, both ticked) whose button
 installs straight away (no Welcome, folder, group, Ready or Finished page; `[Messages] ButtonNext=&Install`
 labels it Install since 1.0.2, where Inno would say Next). It adds a Start-menu shortcut, installs LICENSE (as LICENSE.txt) and
-THIRD-PARTY-NOTICES.txt next to the exe - one copy of each - then starts the app and closes. A silent
+THIRD-PARTY-NOTICES.txt next to the exe (one copy of each), then starts the app and closes. A silent
 `/SILENT` or `/VERYSILENT` update puts back the app it stopped (only when the `OpenShakerRunning`
 mutex was held before it quit that copy): in the tray (`--hidden`), or with its window when setup ran
 with `/SHOWWINDOW=1` (the app's own Update now from the window; `RelaunchAfterSilentUpdate(WithWindow)`

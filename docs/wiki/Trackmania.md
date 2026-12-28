@@ -2,32 +2,15 @@
 
 [OpenShaker guide](README.md) › Games
 
-OpenShaker plays Trackmania (the 2020 game) through your shaker: the
-engine and gear changes, every bump, landing and crash, the surface under each wheel, turbo pads,
-and a warning that pulses as a corner on a loose surface builds toward a slide.
+OpenShaker drives Trackmania (2020) effects on your bass shaker: engine revs, gear shifts, per-wheel suspension bumps, jump landings, wall crashes, surface textures (dirt, grass, gravel, ice, water, roof scrapes), turbo/reactor boosts, and a loose-surface grip warning.
 
-This page explains how Trackmania support works, how to set it up, what each effect feels like,
-how to tune it, and what is not tested yet.
+## How Trackmania telemetry works
 
-## Why Trackmania is special
+Unlike Forza or BeamNG.drive, Trackmania (2020) has no built-in UDP telemetry toggle in its settings menu. OpenShaker reads live car state through [Openplanet](https://openplanet.dev) (free) and its **Data Sender** plugin by ar, which streams per-wheel surface and suspension state over localhost (`127.0.0.1`, TCP port `28765`).
 
-Most racing games have a telemetry setting: a switch in their options that sends the car's data to
-programs like OpenShaker. **Trackmania has no such setting** (it keeps an older built-in interface
-that few tools use). OpenShaker gets the data through [Openplanet](https://openplanet.dev), a free
-and widely used add-on for Trackmania, and its **Data Sender** plugin by ar. Data Sender reads the
-state of the car you are watching many times a second, down to each wheel's surface and suspension,
-and offers it on a local connection on your own PC (`127.0.0.1`, port `28765`). OpenShaker connects
-to it and turns what it reads into vibration.
-
-What that means for you:
-
-- You need Openplanet and its Data Sender plugin. Both are free: Openplanet installs from its
-  website, Data Sender from inside the game.
-- Nothing leaves your PC: the connection only exists between Data Sender and OpenShaker.
-- The shaker follows **the car you are watching**, so in a replay or while spectating it should play
-  that car (not tested yet).
-- Where Openplanet plugins are not allowed, OpenShaker gets no data and the shaker stays quiet (see
-  [Limits](#limits-honestly)).
+- Both Openplanet and Data Sender are free. Nothing leaves your PC.
+- Data Sender reports whichever car you are currently driving or watching.
+- In competitive modes or servers where Openplanet plugins are restricted, Data Sender sends no telemetry and OpenShaker stays silent ([Known limits](#known-limits)).
 
 ## Setup, step by step
 
@@ -119,7 +102,7 @@ wheel, and the roughest one sets what you feel. The texture grows with speed (fu
 | Dirt, dirt road, gravel, sand, rock | Rough and grainy |
 | Grass, forest floor, wheat | Soft and low |
 | Snow | Light |
-| Ice, road ice | Almost nothing - slick |
+| Ice, road ice | Nearly silent (slick) |
 | Plastic, rubber | Buzzy |
 | Metal, metal fences | Resonant, with a ringing tone |
 | Wood | A medium texture |
@@ -202,7 +185,7 @@ corner so hard that it rumbled near full strength all the time. You can switch i
   A good tuning drive: full throttle to top speed, fast corners on dirt and grass pushed until the
   car slides, five or more jumps, a few wall hits, a couple of turbo pads and a respawn or two.
 
-## Limits, honestly
+## Known limits
 
 - **The levels are first guesses.** They were set on the Stadium car from two felt drives and one
   logged drive. There is no reference app for Trackmania to match, as there is for the other games

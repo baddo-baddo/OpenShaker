@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Effects
 
-The effects that follow the engine: Engine RPM, Gear shift and the Shift indicator.
-
 ## Engine RPM
 
 **What you feel:** a steady hum whose pitch rises and falls with the revs.

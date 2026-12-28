@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Help
 
-Symptoms and messages, their likely cause, and the fix.
-
 | Symptom or message | Likely cause | Fix |
 |---|---|---|
 | "Windows protected your PC" when installing | The installer isn't code-signed | Click **More info**, then **Run anyway** |

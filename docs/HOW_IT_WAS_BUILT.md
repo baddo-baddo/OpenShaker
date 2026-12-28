@@ -1,34 +1,14 @@
 # How OpenShaker was built
 
-*From "half the time the software doesn't work" to a one-click installer: every problem we ran into, what we found,
-and how we fixed it.*
-
 ## About this page
 
-OpenShaker is a small Windows app that waits in the notification area (the tray). It reads live data from racing
-games and turns it into low-frequency sound for a bass shaker such as the ButtKicker. It was built to replace
-HaptiConnect, the ButtKicker's own software.
+OpenShaker is a Windows tray app that reads live racing-game telemetry and turns it into low-frequency audio for a bass shaker such as the ButtKicker. It was built to replace HaptiConnect, ButtKicker's software.
 
-**"We" means the maintainer and Gemini, an AI model made by Google.** The maintainer set the goals, sat in the
-chair for every test, felt every change and made every decision. The AI assistant read logs and program files, measured
-recordings, wrote the code and the tests, and explained each step. This page follows the same transparency promise
-as the [README](../README.md#built-with-ai-open-to-feedback), so it has a section on
-[when the AI got it wrong](#when-the-ai-got-it-wrong), too.
+**"We" means the maintainer and Gemini, an AI model made by Google.** The maintainer set the goals, drove every test session, evaluated every change on the rig and made every product decision. The AI assistant inspected logs, measured recordings, wrote the code and tests, and documented each step, including [when the AI got it wrong](#when-the-ai-got-it-wrong) ([README](../README.md#built-with-ai-open-to-feedback)).
 
-The maintainer asked for this page: a document that would "outline all the reasoning and work we did to fix my
-issues". When the project first went public, the request was already there: "Describe the projects and how it was
-accomplished."
+Related documentation: [README](../README.md) (overview and setup), [HOW_IT_WAS_TUNED.md](HOW_IT_WAS_TUNED.md) (spectrogram benchmarks and fitting), [CALIBRATION.md](CALIBRATION.md) (calibration tools), [DEVELOPMENT.md](DEVELOPMENT.md) (code architecture), and the [OpenShaker guide](wiki/README.md) ([main window](wiki/The-Main-Window.md), [effects](wiki/Effects-Overview.md), [troubleshooting](wiki/Troubleshooting.md), [safety](wiki/Safety.md)).
 
-**Where the rest lives.** The [README](../README.md) is the short version. [HOW_IT_WAS_TUNED.md](HOW_IT_WAS_TUNED.md)
-tells the tuning story with spectrograms and numbers, so the tuning chapter here is short on purpose.
-[CALIBRATION.md](CALIBRATION.md) has the measurements, [DEVELOPMENT.md](DEVELOPMENT.md) explains the code, and the
-[OpenShaker guide](wiki/README.md) explains the app itself: its [features](wiki/The-Main-Window.md),
-[effects](wiki/Effects-Overview.md), each game and its setup, [troubleshooting](wiki/Troubleshooting.md) and
-[safety](wiki/Safety.md).
-
-**How to read it.** Each problem is a short entry: **Problem**, then **What we found**, then **Fix**. Quotes are the
-maintainer's own words, with the spelling tidied, unless they are marked as the assistant's. All dates are in
-September 2026 unless the entry gives a different date.
+Quotes below are the maintainer's words (with spelling normalized) unless attributed to the assistant. Dates are in September 2026 unless stated otherwise.
 
 ## Contents
 
@@ -107,7 +87,7 @@ system has been enabled while no spatial output is available".
   missing at startup, it tries again every 15 seconds. If the shaker goes away while playing, it tries every 3
   seconds for the first minute, then every 15 seconds (see [Unplug and replug](#unplug-and-replug)).
 
-### The forgotten shaker came back
+### Device ID changed again a week later
 
 *September 18*
 
@@ -362,8 +342,6 @@ running app's ports, the Start menu or the user's files.
 
 ### When the AI got it wrong
 
-Being candid here is part of the transparency promise.
-
 - **Most of the bugs on this page were in the AI's own code:** the BeamNG pedals read from the wrong place since the
   first day, Forza's surface value clipped at 1.0, one game's settings leaking into the next (about 12 dB), "Save"
   freezing the calibration into the user's settings, the silent fallback to the default output, and defaults frozen
@@ -383,7 +361,7 @@ Being candid here is part of the transparency promise.
   Guitammer Company's.
 - **It trusted early test signals too far.** Several first readings of HaptiConnect, from test signals and from the
   first real laps, were wrong and had to be measured again
-  ([HOW_IT_WAS_TUNED, Chapter 2](HOW_IT_WAS_TUNED.md#chapter-2-the-detective-work)).
+  ([HOW_IT_WAS_TUNED, Chapter 2](HOW_IT_WAS_TUNED.md#chapter-2-measuring-each-effect-in-the-recordings)).
 - **It thought a channel fix had worked when it hadn't.** The real fix came ten days later
   ([Left channel only](#left-channel-only-and-6-db-found-twice)).
 - **It ended its own shell** with a process filter that matched itself.
@@ -413,7 +391,7 @@ app sandbox on Windows.
 **Fix.** The lessons went into the handoff notes: nothing the user runs lives under AppData; the app registers
 itself; and anything that must act as the user runs through a hidden script started by Windows Explorer.
 
-### The maintainer's hands caught what the meters missed
+### Issues caught in live driving
 
 - "Should I be feeling the playback? Because I don't": a crashed replay tool
   ([more](#should-i-be-feeling-the-playback)).
@@ -510,7 +488,7 @@ really notice curbs".
 
 **Fix.** The reader keeps the real surface value. The kerb buzz moved down into the range a shaker plays well, and it
 was later rebuilt from HaptiConnect's measured behaviour ([HOW_IT_WAS_TUNED, Chapter
-2](HOW_IT_WAS_TUNED.md#chapter-2-the-detective-work)). The lesson stuck: real laps, not test signals, became the
+2](HOW_IT_WAS_TUNED.md#chapter-2-measuring-each-effect-in-the-recordings)). The lesson stuck: real laps, not test signals, became the
 reference.
 
 #### Gear 11 means neutral
@@ -1369,7 +1347,7 @@ than by playing a song". The calibrator:
 The maintainer felt the tests from the chair, with no game running: "Are you running BeamNG in the background?" And
 "I'm not sure which I felt since I wasn't shown which setting was being tested".
 
-#### Test signals felt like nothing
+#### Synthetic probes vs. real laps
 
 *September 10*
 
@@ -1653,7 +1631,7 @@ folder, with a one-time move of the old settings.
 **Fix.** The README spells out Openplanet and Data Sender. Forza Horizon 6 was listed as "should also work" until the
 maintainer drove it; it now has a compared lap.
 
-#### A double click away
+#### One-screen installer
 
 *September 12 and 27*
 
@@ -1710,7 +1688,7 @@ with the makers of the hardware, the software or the games.
 
 ### Chapter 6: direct oscillator synthesis
 
-#### Beyond curve tables
+#### Per-frame oscillator voices
 
 *October 2026, released as version 1.1.0*
 
@@ -1766,7 +1744,7 @@ oscillator model came closer than the 1.0 fitted presets across every game:
 - It was tuned on one rig (a ButtKicker PRO) and a handful of drives. Other shakers and amplifiers "should work", but
   are untested.
 
-### HaptiConnect questions we couldn't settle
+### Unresolved HaptiConnect behaviors
 
 - The slow drift the maintainer felt on Forza Motorsport wasn't reproduced: the recordings are too short.
 - The cause of HaptiConnect's silent stretches is unknown.

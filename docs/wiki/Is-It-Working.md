@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Getting started
 
-How to tell that OpenShaker is running and hearing your game, what it does when something is missing, and how to try the effects without a game.
-
 ## The status line
 
 The line under **Start with Windows** in the window shows the state of the haptics:

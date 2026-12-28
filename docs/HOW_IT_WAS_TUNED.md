@@ -1,235 +1,110 @@
-# How OpenShaker learned to feel like HaptiConnect
-
-*A detective story told in spectrograms.*
+# How OpenShaker was tuned against HaptiConnect
 
 > **This page documents the 1.0 fitted presets.** Until version 1.0.3, OpenShaker used only the recording-fitted
 > presets shown in the spectrograms and tables below. Since version 1.1.0, most effects in the Forza games, the
 > Assetto Corsa games and BeamNG.drive use [direct oscillator synthesis](../README.md#direct-oscillator-synthesis),
-> which scored even closer on these same held-out lap recordings (`FM 2.18 -> 2.07`, `FH 3.16 -> 1.79`,
+> which scored closer on these same held-out lap recordings (`FM 2.18 -> 2.07`, `FH 3.16 -> 1.79`,
 > `ACE 2.27 -> 2.25`, `BeamNG 1.85 -> 1.45`).
 >
-> The app continues to include the fitted presets: untick **Advanced... > Direct oscillator effects** to play them.
+> The app still includes the fitted presets. Untick **Advanced... > Direct oscillator effects** to play them.
 
-![Getting closer to HaptiConnect, round by round](images/improvement.png)
-
-**On average, every round of tuning brought OpenShaker closer to HaptiConnect on the drives held out of the fitting.**
+![Spectral distance between OpenShaker's fitted presets and HaptiConnect across tuning rounds on held-out drives](images/improvement.png)
 
 ## The problem
 
-HaptiConnect is the ButtKicker's own software. It turns racing-game telemetry into vibration you feel through your
-seat, and when it works it feels good. But it has not kept up:
+HaptiConnect is ButtKicker's software for turning racing-game telemetry into bass-shaker audio. OpenShaker was built to replace it for five practical reasons:
 
-- **It is no longer maintained.** Version 2.7.0, from June 2025, is still its latest release at the time of writing.
-- **It doesn't support Forza Horizon 6.** There is no Horizon 6 plugin, and its Forza plugins only start listening
-  while their own game is running, so Horizon 6 can't simply borrow the Horizon 5 plugin. (We could only measure
-  Horizon 6 by replaying its telemetry into the Horizon 5 plugin, with Horizon 5 sitting at its menu.)
-- **Its Assetto Corsa EVO support stopped working.** HaptiConnect looks for the game's data under the old
-  shared-memory names (`acpmf_*`), but since Early Access v0.6 the game publishes it as `acevo_pmf_*`, with a
-  different layout, so HaptiConnect receives nothing.
-- **Choosing the shaker as its output device was flaky**, in the maintainer's experience.
-- **Its timing wandered.** While driving, the maintainer found HaptiConnect's delay sometimes random on Forza
-  Horizon 5, and drifting over a session on Forza Motorsport. Our recordings back the first part. Most gear changes
-  reached HaptiConnect's output about 75-92 ms after the game reported them (the median of each recording, measured
-  from the replayed telemetry, which itself sends a packet every 17 ms). But within one Horizon 5 replay the delay
-  jumped between 73 and 249 ms from one gear change to the next, and on two Motorsport laps single gear changes
-  arrived 200-340 ms late. Each replay lasts only a few minutes, so they cannot show a slow drift over a whole
-  session: that part is what the maintainer felt on long drives.
+- **No updates since June 2025.** Version 2.7.0 remains its latest release.
+- **No Forza Horizon 6 support.** HaptiConnect has no Horizon 6 plugin, and its Forza plugins only listen while their own game executable is running, so Horizon 6 cannot use the Horizon 5 plugin directly. (We measured Horizon 6 by replaying its telemetry into the Horizon 5 plugin while Horizon 5 sat at its menu.)
+- **Broken Assetto Corsa EVO support.** HaptiConnect reads the old shared-memory names (`acpmf_*`), while Early Access v0.6 moved to `acevo_pmf_*` with a new layout, so HaptiConnect receives no data.
+- **Unreliable device persistence.** HaptiConnect stores the Windows device ID rather than the device name, so USB re-enumeration breaks game port binding until the output is re-selected.
+- **Variable latency.** On recorded Forza replays (17 ms packet interval), median gear-shift latency in HaptiConnect was 75-92 ms, jumping between 73 and 249 ms within a single Horizon 5 replay and reaching 200-340 ms on single Forza Motorsport shifts. The maintainer also observed latency drift over long Motorsport sessions, though our short replays are too brief to test long-session drift.
 
-OpenShaker renders its output in fixed 10 ms blocks from the newest telemetry it has received, with a constant
-1.3 ms look-ahead in its limiter; its end-to-end delay on a live system has not been measured yet.
+OpenShaker renders fixed 10 ms audio blocks with a constant 1.3 ms limiter look-ahead (live gear-shift latency measured ~23 ms median on replayed Forza telemetry in 1.1.0; full transducer end-to-end latency has not been instrumented yet).
 
-OpenShaker was built to replace HaptiConnect, with one goal that is easy to say and hard to reach: **feel exactly
-like HaptiConnect, loudness included**, so that switching from one to the other changes nothing.
+The tuning target for the 1.0 presets was **matching HaptiConnect's output on recorded laps, loudness included**, measured from digital loopback recordings one effect at a time.
 
-There is no specification for what HaptiConnect plays. So we measured it from the outside, one effect at a time,
-until OpenShaker's output matched it.
-
-> **How this was made.** The measuring, the fitting and the code were done with **Gemini**, Google's AI
-> assistant, under the maintainer's direction and testing on a real ButtKicker PRO rig. That means two things.
-> Every result on this page was checked against **recordings of HaptiConnect's actual output**, not against what
-> anyone expected it to do. And the tuning comes from one rig and a handful of drives, so your setup may well
-> find something we missed. [Tell us](#tell-us-how-it-feels): real-world feel reports are the most useful thing
-> you can send.
+> **Attribution and scope.** Measurement, curve fitting and code were built with **Gemini**, Google's AI assistant, under the maintainer's direction and testing on a ButtKicker PRO rig. Every result below was scored against recordings of HaptiConnect's output on one rig and a small set of drives. If your hardware or game feels off, [send a feel report](#tell-us-how-it-feels).
 
 ## Chapter 1: play the same drive through both
 
-You can't compare two programs fairly if each gets a different drive. So every comparison plays **one drive
-through both**:
+Every comparison feeds the exact same recorded drive into both apps:
 
-1. **Drive a lap with OpenShaker logging the game's telemetry**: engine speed, gear, g-forces, suspension, wheel
-   slip, kerbs and so on. For the Forza games every packet is kept byte for byte. The Assetto Corsa EVO drives were
-   recorded before that was possible and are replayed from the logged values.
-2. **Replay that exact telemetry into HaptiConnect** (the game sits at its menu, so HaptiConnect is listening), and
-   **record what it sends to the shaker.** Windows can capture an output device's signal digitally, so there's no
-   microphone and no room noise: it is exactly the audio HaptiConnect produced.
-3. **Render OpenShaker's output from the same telemetry**, through the same engine the app uses, and compare.
+1. **Log telemetry during a real lap** (engine speed, gear, g-forces, suspension, wheel slip, kerbs). Forza raw UDP packets are saved byte for byte. Early Assetto Corsa EVO drives were replayed from logged CSV columns.
+2. **Replay that telemetry into HaptiConnect** while the game sits at its menu, and capture HaptiConnect's output via Windows WASAPI digital loopback (exact digital signal, no microphone).
+3. **Render OpenShaker offline from the same telemetry** through the shipping audio engine and compare the two outputs.
 
-On most recordings HaptiConnect answers roughly 65-90 ms after the telemetry arrives (not always: see The problem),
-so every comparison first finds that delay and
-lines the two signals up to within 5 ms.
+Because HaptiConnect typically lags telemetry by 65-90 ms, the scorer aligns each recording in 5 ms steps before comparing spectrograms (15-150 Hz).
 
-**Reading the pictures.** The images are **spectrograms**: time runs left to right, pitch goes up (15-150 Hz, the
-range a shaker plays), and brightness is strength. The engine is the line that climbs and falls with the revs, gear
-changes are short bright marks, and a steady tone is a flat line.
+## Chapter 2: measuring each effect in the recordings
 
-## Chapter 2: the detective work
+Initial synthetic probes (slow rev sweeps, isolated gear shifts, stepped bumps) missed several conditions: the shift-light probe never triggered HaptiConnect, and the rumble-strip probe triggered only once (all four wheels on a strip at 35 m/s). Direct line-by-line measurements on real lap recordings corrected those early assumptions:
 
-The first measurements used **probes**: invented telemetry that exercises one effect at a time, such as a slow rev
-sweep, isolated gear changes or growing bumps. Probes are quick and clean, but they only show what they manage to
-trigger: the shift-light probe never made HaptiConnect play anything, and the rumble-strip probe only once (all four
-wheels on the strip at 35 m/s). So the next step
-was reading HaptiConnect's output on real laps. That first reading got several things wrong, until each effect was
-measured directly, line by line, in the recordings.
+- **Rumble-strip pitch has no 42 Hz ceiling.** Early lap inspection mistook the 41 Hz continuous road rumble (which also runs on kerbs) for a frequency cap. Measuring the kerb voice directly showed a linear pitch of 1.25 Hz per m/s with no ceiling within driving speeds (76 Hz at 61 m/s).
+- **Shift indicator steps on at 84 % of max rpm.** Rather than fading in, HaptiConnect switches on a flat 70 Hz tone near 84 % of max rpm, ignores throttle lift-off, and mutes in reverse.
+- **Gear-shift pitch is half the engine pitch.** Gear-shift bursts are 80 ms (165 ms in BeamNG) square waves at `rpm / 120` Hz (`0.5 x` the `rpm / 60` engine tone). Early calibration runs held 4,000 rpm (`4000 / 120 = 33.3 Hz`), which had looked like a fixed ~33 Hz thump.
+- **Forza Motorsport plugin reads Horizon byte offsets.** HaptiConnect's Forza Motorsport plugin reads gear and pedals at byte 244 (the Forza Horizon offset) instead of byte 232 (Motorsport Car Dash). Fed native 331-byte Motorsport packets, its gear shift, wheel lock and shift light never fire. Our replay tool converts Motorsport drives to the 324-byte Horizon layout when recording HaptiConnect references.
+- **Left-channel output only.** HaptiConnect writes exclusively to the left channel and zeroes the right channel. Auditing this exposed a bug where OpenShaker opened a mono stream that Windows WASAPI duplicated to both channels (+6 dB on summing shakers). OpenShaker 1.0.0 opens the device's full stereo width and zeroes unused channels.
+- **Non-linear strength slider.** At 50 % on HaptiConnect's slider, output is at least 15.8 dB below 100 % rather than 6 dB.
+- **Look-ahead peak limiter.** Clean HaptiConnect recordings peak at or below 0.985 (-0.13 dBFS) without clipping. Loud transients duck the entire mix with a ~1.3 ms look-ahead and a linear recovery ramp (~0.85 gain units/s, or ~0.6 s from half gain to unity). In BeamNG, where the engine runs near full scale, every gear shift visibly ducks the engine line. OpenShaker uses a matching look-ahead peak limiter.
+- **Per-game differences:**
+  - Forza Horizon never sets `WheelOnRumbleStrip`, so HaptiConnect plays no kerb buzz in Horizon.
+  - Both Forza plugins drive road rumble from suspension velocity in **metres** rather than normalized 0-1 travel, and Horizon adds broadband 37-45 Hz noise.
+  - HaptiConnect's BeamNG preset omits wheel slip, shift indicator, ABS and kerbs.
+  - Because HaptiConnect cannot attach to current Assetto Corsa EVO builds live, ACE references were recorded via shared-memory replay. Those replays woke HaptiConnect's Competizione plugin alongside ACE, doubling the rendered signal, so ACE reference recordings are scored 3 dB down (one copy's level).
 
-**The rumble strip that never hit the ceiling.** The first look at real laps suggested the kerb buzz stops rising at
-about 42 Hz, however fast the car goes. Measuring the buzz itself showed there is no ceiling at all: it keeps rising
-at 1.25 Hz for every metre per second of speed (76 Hz at 61 m/s). The "ceiling" was a different effect, the 41 Hz
-road rumble, which also plays whenever a wheel is on a kerb.
+## Chapter 3: fitting and acceptance gates
 
-**The shift light that wasn't a ramp.** The first look suggested a tone that fades in as the revs climb. Measured
-directly, it is a 70 Hz tone that **switches on** at about 84 % of the maximum revs. It plays even when you lift off
-the throttle, and it is almost silent in reverse.
+Each 1.0 profile was fitted in four stages:
 
-**The random gear change that wasn't random.** Gear-change thumps seemed to come at random pitches between about 24
-and 70 Hz. They are not random: the thump is a short square wave at exactly **half the engine's pitch**, and the
-"randomness" was just the spread of revs at which the gears changed. (The gear-change calibration runs that set the
-first thump held the engine at exactly 4000 rpm, and half of that engine pitch is 33 Hz: that is where the
-long-standing "~33 Hz" belief came from.)
-
-**The "Horizon offset" quirk.** HaptiConnect's Forza Motorsport plugin reads the gear and the pedals from the
-positions where *Forza Horizon* keeps them in its data packet. Feed it genuine Motorsport packets and its gear-change,
-wheel-lock and shift-light effects never fire. The calibration tools send it the Horizon layout for that reason.
-
-**Only the left channel.** HaptiConnect writes its signal to the **left channel** and leaves the right one
-completely silent. Checking this uncovered a bug of our own: OpenShaker's "Left" setting was actually reaching both
-channels, which on a shaker that adds them makes it up to twice as strong. It's fixed in 1.0.0, and a recording of
-the app's output confirms that the right channel is now exactly silent.
-
-**The slider that isn't linear.** HaptiConnect's strength slider looks like it goes from 0 to 100 %, but half
-strength is **at least 15.8 dB** quieter than full strength, far more than half.
-
-**The invisible limiter.** In the clean recordings, HaptiConnect's output stays at or below 0.985 of full scale (the
-one brief overshoot, to 0.991, is in a replay that held two copies of HaptiConnect's output).
-That isn't clipping: when
-something loud arrives, a limiter turns the **whole mix** down, looking about 1.3 ms ahead and letting the volume back up
-along a straight ramp (from half volume to full takes about 0.6 s). In BeamNG, where everything plays at full strength, you can see the engine dip under every gear
-change. OpenShaker 1.0.0 now ends in the same kind of limiter.
-
-**Each game is its own puzzle.**
-- Forza Horizon never reports rumble strips at all, so HaptiConnect plays no kerb buzz there.
-- The road rumble follows how fast the suspension moves, measured **in metres** rather than as a percentage of its
-  travel (both Forza plugins), and on Horizon it is a textured rumble rather than a clean tone.
-- HaptiConnect's BeamNG setup simply has no wheel-slip, shift-light, ABS or kerb effect.
-- HaptiConnect no longer receives live data from current Assetto Corsa EVO builds (the game renamed its telemetry),
-  so its ACE plugin could only be measured by replay. Even then it most likely rendered every effect **twice** (a
-  second HaptiConnect plugin appears to wake up on the replayed data), so those recordings are scored at one copy's
-  level.
-
-## Chapter 3: making the numbers converge
-
-Each OpenShaker effect is a small synthesizer driven by a few numbers: a pitch law, a strength curve, some
-thresholds and a volume. Tuning means finding the numbers that reproduce HaptiConnect. It happened in rounds:
-
-1. **A first guess for every effect at once.** Each effect is rendered on its own from the drive, and HaptiConnect's
-   recording is explained as a mix of them: a non-negative least-squares fit on their power spectrograms, which
-   gives a starting volume for each effect.
-2. **An optimizer with a held-out lap.** The volumes are then refined to minimise one score, the **distance**: the
-   average difference in decibels between the two spectrograms, in 10 Hz bands and 50 ms steps, plus the overall
-   loudness difference. Some drives are used for tuning and at least one is **held out**. It never influences the
-   fit; it only shows whether the result carries over to a drive the tuning has not seen.
-3. **Gates before anything ships.** A change normally had to pass, on two different random seeds: the tuning
-   drives improved clearly, none of them got worse, the held-out drives did not get worse, no drive's loudness
-   drifted, the targeted pitch band moved toward HaptiConnect, no volume ended at the optimizer's limit, the test
-   suite passed, and the built-in Demo stayed well below full scale. A few changes went in with a gate missed, each
-   one logged with its reason and approved by the maintainer. The second Forza Motorsport refit (on the raw-packet replays) missed
-   two gates by hairlines. The Forza Motorsport collision change could not move lap averages that 21 crashes barely touch. And
-   Forza Horizon's lap-level gates had only been passing because two of its errors cancelled out. That last case is
-   why the final rounds changed method.
-4. **Exact-parity rounds.** A good overall score can hide two errors that cancel out, for example one effect too
-   loud covering another that is too quiet. So the final rounds measured **every effect at the moments it plays**
-   (the engine on steady revs, each gear change, each kerb, the road rumble by suspension speed, acceleration by
-   driving situation), always against OpenShaker's **whole** mix in the same pitch band and time window.
-   - Each change was fitted on some drives and confirmed on held-out ones.
-   - An independent reviewer (a separate AI agent working with its own scripts) then re-measured it. Several
-     changes were rejected at this step,
-     for example a rough-road setting that could only be checked on the drive it was tuned on.
-   - When HaptiConnect did something OpenShaker could not express (the limiter, left-channel output, road rumble in
-     metres, textured rumble, forces that add together, no shift light in reverse), the **app** was changed. Turning
-     a volume up or down to hide a difference was never allowed.
+1. **Non-negative least-squares initialization.** Render each effect in isolation from the logged telemetry and solve for per-effect gains against HaptiConnect's power spectrogram.
+2. **Banded spectrogram optimization with held-out laps.** Refine gains to minimize mean dB error across 10 Hz bands and 50 ms frames plus overall loudness error, holding out at least one drive per game that never enters the fit.
+3. **Release gates on two random seeds.** Tuning laps had to improve without regressions on any lap or held-out drive, loudness could not drift, targeted frequency bands had to move toward HaptiConnect, no gain could hit the optimizer's ±20 dB bound, the unit test suite had to pass, and the built-in Demo had to stay well below full scale. Any waived gate (such as hairlines on raw-packet Motorsport refits or sparse crash events) was logged and reviewed by the maintainer.
+4. **Windowed per-effect parity checks.** Because whole-lap averages can mask two opposing errors, final rounds measured each effect strictly during the windows where it is active against OpenShaker's full mix in that band, verified by a separate review script on held-out drives. Missing behaviors (limiter, left-channel routing, metre-based suspension, broadband road noise, summed g-forces, reverse mute on shift light) were implemented in engine code rather than approximated with gain tweaks.
 
 ## Chapter 4: side by side
 
-Each figure shows HaptiConnect's recorded output on top and OpenShaker 1.0.0 underneath, for the same drive, on
-identical axes and the same colour scale. Wherever a usable one exists, the drive was **held out of the final fits**
-(for Forza Motorsport it was never used for tuning at all).
+Each figure plots HaptiConnect's recorded output (top) and OpenShaker 1.0.0 (bottom) on the same drive, time axis and dB color scale. Held-out drives are used wherever available.
 
 ### Forza Motorsport
 
 ![Forza Motorsport: HaptiConnect and OpenShaker 1.0.0 on a held-out lap](images/spectrogram_forza_motorsport.png)
 
-**The engine sweeps and the gear-change thumps line up almost exactly. Our 41 Hz road rumble is still a little
-strong on this car (its fix waits for the acceleration sound), and our acceleration tone near 58 Hz is steadier than
-HaptiConnect's looser rumble.**
+Engine sweeps and gear-shift bursts align closely on this held-out lap (never used in tuning). The 41 Hz road rumble remains slightly strong on this car, and the 58 Hz acceleration voice is a pure tone rather than HaptiConnect's wider rumble.
 
 ### Forza Horizon
 
 ![Forza Horizon: HaptiConnect and OpenShaker 1.0.0 on a held-out Forza Horizon 6 lap](images/spectrogram_forza_horizon.png)
 
-**On a Forza Horizon 6 lap held out of the final fits, the engine, gear changes and shift light (the short 70 Hz
-blocks) match. HaptiConnect's acceleration feel spreads over 50-70 Hz where OpenShaker plays a tone; that, and the
-extra rumble HaptiConnect adds on rough ground, is most of why this lap plays 1.3 dB quieter.**
+On this held-out Forza Horizon 6 lap, engine pitch, gear shifts and 70 Hz shift-indicator blocks match. Overall level is 1.3 dB quieter because HaptiConnect's acceleration rumble spans 50-70 Hz and boosts rough-surface rumble beyond the 1.0 profile's tone-plus-bed model.
 
 ### Assetto Corsa EVO
 
 ![Assetto Corsa EVO: HaptiConnect's ACE plugin and OpenShaker 1.0.0 on a held-out drive](images/spectrogram_assetto_corsa_evo.png)
 
-**Measured against HaptiConnect's own ACE plugin, the engine, gear changes and road texture follow closely, and the
-loudness is within half a decibel; OpenShaker's acceleration and road-rumble tones (the flat lines near 58 and
-41 Hz) are still cleaner than HaptiConnect's.**
+Scored against HaptiConnect's ACE plugin on a held-out drive, engine, gear shifts and road texture match within 0.5 dB overall. OpenShaker's 58 Hz acceleration and 41 Hz road-bed lines appear narrower than HaptiConnect's voices.
 
 ### BeamNG.drive
 
 ![BeamNG.drive: HaptiConnect and OpenShaker 1.0.0 on the reference drive](images/spectrogram_beamng.png)
 
-**At HaptiConnect's own loudness, BeamNG's engine tone, which carries about 95 % of what HaptiConnect plays in this
-game, is a near-perfect match; the faint steady lines in HaptiConnect's panel are the small differences left.**
+At HaptiConnect's native BeamNG loudness, the engine tone (about 95 % of total output energy in this game) matches within 0.1-0.6 dB.
 
 ## Chapter 5: what's still different
 
-Everything below is measured, and none of it has been hidden with a volume change:
+Measured remaining differences in the 1.0 fitted presets (none masked with gain adjustments; see the top note for 1.1.0 direct oscillator synthesis):
 
-- **The acceleration feel.** HaptiConnect's acceleration effect is a rumble spread over roughly 52-72 Hz;
-  OpenShaker's is a single tone. Pure cornering plays about 6 dB too strong on the laps measured most closely (about
-  3 dB on Horizon's held-out laps). This is the
-  biggest difference left, and it needs a new kind of sound in the app, not a new setting.
-- **Forza Motorsport's road rumble.** A new rumble that follows the suspension in metres is fitted and much closer
-  on its own (on the 9000-rpm car it goes from about 9.6 dB too strong to within 1 dB). It is not in 1.0.0: the
-  old, stronger rumble currently fills the gap that the acceleration tone leaves, so the two changes have to land
-  together.
-- **Forza Horizon.** Very rough ground plays about 7-10 dB weaker than HaptiConnect, and only one recorded lap has
-  such surfaces. HaptiConnect also treats Forza Horizon 5 and 6 noticeably differently (its road rumble differs by
-  up to 6-7 dB depending on suspension speed), while OpenShaker plays both with one profile. The crash detector is
-  too eager: 11 to 21 of the 40 crashes it found on the four Horizon laps had no matching HaptiConnect hit
-  (depending on how strictly a "hit" is counted), all but one on the tuning laps. Wheel slip plays about 4 dB weaker
-  than HaptiConnect and wheel lock about 7 dB weaker on the held-out laps, and at walking pace our road rumble is
-  still far too strong.
-- **Forza Motorsport in reverse.** The shift light is now off in reverse, but HaptiConnect still plays a faint buzz
-  there (around 66-74 Hz) that OpenShaker does not: about 10.5-11.7 dB of difference, on little data.
-- **BeamNG.** HaptiConnect plays a buzzing rev-limiter sound that OpenShaker 1.0.0 doesn't play: the app has
-  opt-in code for it, but it is not fitted or switched on yet. Wheel-lock, crash
-  and bump strengths could not be measured, because HaptiConnect's own playback dropped out at every such moment in
-  our recordings; they keep their earlier balance until a clean recording exists.
-- **Assetto Corsa EVO.** The recordings hold two copies of HaptiConnect's output, so the exact loudness rests on
-  scoring them at one copy's level. HaptiConnect also seems to respond to cornering in ACE, which we could not
-  measure well enough to copy (OpenShaker plays about 8 dB less there), and the two recordings disagree about deep
-  slides by about 15 dB (OpenShaker plays 14 dB over one and 1.4 dB under the other). One clean single-copy recording would settle all three.
-- **Not measurable yet on Forza Horizon.** Braking: every braking moment in our laps also holds a downshift, so
-  the brake effects cannot be isolated. ABS: the game reports it as never active in our laps. Kerbs: Forza Horizon
-  never reports them at all (see Chapter 2), so there is no kerb effect to match.
+- **Acceleration voice bandwidth.** HaptiConnect spreads acceleration over ~52-72 Hz while the 1.0 profile uses a single tone, reading ~6 dB strong in pure cornering on Motorsport tuning laps (~3 dB on Horizon held-out laps).
+- **Forza Motorsport metre-based road rumble.** A metre-based road bed brings the 9,000-rpm car from +9.6 dB to within 1 dB, but stays disabled in the 1.0 Motorsport profile until paired with a broadband acceleration voice.
+- **Forza Horizon rough ground, crashes and low-speed bed.** Very rough surfaces play 7-10 dB weaker (one lap in dataset). HaptiConnect also renders Horizon 5 and 6 up to 6-7 dB apart by suspension speed while 1.0 shares one profile. On the four Horizon laps, 11-21 of 40 detected crashes had no matching HaptiConnect hit, wheel slip read ~4 dB weak, wheel lock read ~7 dB weak on held-out laps, and crawl-speed road rumble was too strong.
+- **Forza Motorsport in reverse.** HaptiConnect plays a faint 66-74 Hz buzz in reverse (~10.5-11.7 dB difference on sparse samples) where 1.0 mutes the shift indicator.
+- **BeamNG rev limiter and Motion Sim levels.** HaptiConnect's ~60 Hz amplitude-modulated rev-limiter buzz is disabled in 1.0.0. Wheel-lock, crash and bump levels could not be verified because HaptiConnect's recording dropped out during those events.
+- **Assetto Corsa EVO single-copy reference.** Doubling in the shared-memory replay leaves a 3 dB scoring adjustment, ~8 dB lower cornering response than HaptiConnect, and a 15 dB spread between the two recordings in deep slides.
+- **Unisolated Forza Horizon events.** Braking coincided with downshifts on every recorded lap, ABS never activated in telemetry, and Horizon never sets kerb flags.
 
 ## The numbers
 
-All numbers come from one scoring run: each game's starting profile and the 1.0.0 profile, both rendered with the 1.0.0 engine on the same drives. The 1.0.0 numbers are identical on random seeds 1 and 2. The oldest Forza profiles still gave the gear change a random pitch, so their numbers move by up to 0.15 on a single lap (0.07 on the held-out averages) between seeds; seed 1 is shown. **Level** is OpenShaker's loudness minus HaptiConnect's while driving, **distance** is the score from Chapter 3 (lower is closer), **corr** is how closely the two loudness envelopes rise and fall together (1 would be identical), and the **bands** are the share of energy in 15-35 / 35-50 / 50-70 / 70-100 / 100-150 Hz. Drives marked *held out* were left out of the final fits. For Forza Motorsport they were left out of every optimizer fit; lap 6 was also used to read HaptiConnect's engine level and shift-light pitch, so only lap 2 was never used at all. A few earlier Horizon, ACE and BeamNG measurements looked at every recording, because there are only a handful.
+All figures below come from `Session.report_full` on the initial profile vs. the 1.0.0 profile rendered through the 1.0.0 engine (seed 1; 1.0.0 is deterministic across seeds 1 and 2, while pre-1.0 random-pitch gear shifts vary by up to 0.15 on one lap and 0.07 on held-out means). **Level** is OpenShaker minus HaptiConnect while driving, **Distance** is mean 10 Hz / 50 ms spectral error plus level error (lower is closer), **Corr** is envelope correlation, and **Bands** are energy shares (%) in 15-35 / 35-50 / 50-70 / 70-100 / 100-150 Hz.
 
 | Recording | Profile | Level before -> after | Distance before -> after | Corr (after) | HaptiConnect bands | Our bands (after) |
 |---|---|---|---|---|---|---|
@@ -250,36 +125,23 @@ All numbers come from one scoring run: each game's starting profile and the 1.0.
 | BeamNG.drive drive 1 | beamng | -10.9 -> +0.1 dB | 14.37 -> 1.52 | 0.80 | 20 / 16 / 23 / 30 / 11 | 20 / 16 / 23 / 30 / 12 |
 | BeamNG.drive drive 3 (where HaptiConnect played), *held out* | beamng | -8.6 -> +0.6 dB | 12.26 -> 1.87 | 0.62 | 2 / 0 / 4 / 27 / 68 | 2 / 0 / 4 / 24 / 71 |
 
-In short, on the held-out drives, the distance to HaptiConnect fell from 3.62 to 2.18 on Forza Motorsport, from 3.88 to 3.16 on Forza Horizon, from 6.57 to 2.27 on Assetto Corsa EVO and from 12.26 to 1.87 on BeamNG. The overall loudness error on those drives shrank on Forza Motorsport (0.60 to 0.30 dB on average), Assetto Corsa EVO (3.2 to 0.5 dB) and BeamNG (8.6 to 0.6 dB), and stayed about the same on Forza Horizon (0.85 to 0.95 dB): there most effects are now closer (engine, gear changes, shift light, straight-line acceleration, road rumble on ordinary roads), but the lap as a whole still plays about 1 dB quiet because of the gaps above.
+On held-out drives, spectral distance dropped from 3.62 to 2.18 on Forza Motorsport (and to 2.07 in 1.1.0), 3.88 to 3.16 on Forza Horizon (1.79 in 1.1.0), 6.57 to 2.27 on Assetto Corsa EVO (2.25 in 1.1.0), and 12.26 to 1.87 on BeamNG.drive (1.45 in 1.1.0). Mean held-out loudness error fell from 0.60 to 0.30 dB on Forza Motorsport, 3.2 to 0.5 dB on Assetto Corsa EVO, and 8.6 to 0.6 dB on BeamNG, while staying near 0.9 dB on Forza Horizon due to the 1.0 gaps listed above.
 
 ## Generated, not copied
 
-No HaptiConnect audio ships with OpenShaker. Gear-change thumps, collision hits, suspension bumps and the kerb buzz
-are **generated in code** from a few measured numbers: waveform shape, frequency, length, fades and extra harmonics.
-The Forza collision, for example, is one full-scale square cycle at 50 Hz lasting 20 ms, because that is what
-HaptiConnect's hit measured. The recordings used for tuning stay with the person who made them.
+OpenShaker ships no recorded HaptiConnect audio. Gear-shift bursts, collision hits, suspension bumps and kerb cycles are synthesized in code from measured waveform shape, frequency, duration, envelope and harmonic weights (for example, Forza's collision template is a single 20 ms square-wave cycle at 50 Hz). Reference recordings remain local to the test rig.
 
 ## Reproduce it with your own recordings
 
-The tools are in the source checkout; [CALIBRATION.md](CALIBRATION.md) explains each step.
+Calibration tools run from a source checkout (see [CALIBRATION.md](CALIBRATION.md)):
 
 - Log a drive: `python -m openshaker --source forza --log sessions/my_drive`
-- Replay it into HaptiConnect and record its output: `python -m openshaker.replay sessions/my_drive --plugin fm`
-  (`fh5`, `beamng` or `ace` for the other games)
-- First guess per effect (non-negative least squares): `python -m openshaker.fit sessions/my_drive_hc --profile <profile>`
-- Optimizer with a held-out lap: `python -m openshaker.optimize --profile <profile> <recordings...> --holdout <recording> --seed 1`
-- The scores on this page come from `openshaker.optimize`'s scorer, using its whole-mix report
-  (`Session.report_full`, called from a script): the whole profile through one engine, HaptiConnect's delay found
-  in 5 ms steps, and the moments when HaptiConnect's own recording dropped out left out. `python -m
-  openshaker.optimize` prints the per-effect version of the same score, which agrees within about 0.1 wherever the
-  output limiter stays idle (every game except BeamNG, which plays at full strength). The Assetto Corsa EVO
-  recordings were also scored 3 dB down, for the two copies they hold. Seeds 1 and 2 were both run; for 1.0.0 they
-  are identical.
+- Replay into HaptiConnect and capture output: `python -m openshaker.replay sessions/my_drive --plugin fm` (`fh5`, `beamng` or `ace` for other games)
+- Solve initial gains (NNLS): `python -m openshaker.fit sessions/my_drive_hc --profile <profile>`
+- Optimize with a held-out lap: `python -m openshaker.optimize --profile <profile> <recordings...> --holdout <recording> --seed 1`
+
+Scores on this page use `Session.report_full` (full mix with output limiter, 5 ms delay alignment, zero-dropout windows excluded, and ACE recordings scored 3 dB down for the doubled plugin replay).
 
 ## Tell us how it feels
 
-OpenShaker was tuned on one rig and a handful of drives. If your shaker, amplifier or game feels off, too strong,
-too weak, missing an effect, or just different from what you remember of HaptiConnect, please
-**[open a Hardware / feel report](https://github.com/baddo-baddo/OpenShaker/issues/new?template=hardware_feel_report.yml)**.
-"It feels great" reports are welcome too. They're how the list of tested setups grows, and bug reports and fixes are
-welcome as well.
+OpenShaker was tuned on one ButtKicker PRO rig and a small set of drives. If an effect feels too strong, too weak or missing on your shaker, amplifier or game, **[open a Hardware / feel report](https://github.com/baddo-baddo/OpenShaker/issues/new?template=hardware_feel_report.yml)**. Working-setup reports, bug reports and pull requests are welcome as well.

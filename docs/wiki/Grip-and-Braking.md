@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Effects
 
-The effects about the tyres: Wheel lock, Wheel slip / slide, ABS pulse and the Grip limit warning.
-
 ## Wheel lock (braking)
 
 **What you feel:** a steady buzz for as long as a wheel is locked under braking.

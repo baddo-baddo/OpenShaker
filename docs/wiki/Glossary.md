@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Help
 
-The words this guide uses, in plain language.
-
 - **Telemetry:** live data a game sends about the car: revs, gear, speed, g-forces, wheel slip, suspension. OpenShaker converts every game's data into one common form.
 - **Effect:** one kind of feeling, such as the engine, a gear kick or a kerb. There are 14.
 - **Preset:** your settings for one game: each effect's strength and on/off switch. It is saved automatically.
@@ -11,7 +9,7 @@ The words this guide uses, in plain language.
 - **Strength:** the per-effect slider, 0-200 %. 100 % is the calibrated level.
 - **Master:** one volume control for everything, 0-100 %.
 - **Calibrated level:** the level a profile ships with. For Forza, ACE and BeamNG it was fitted to HaptiConnect's output on a ButtKicker PRO; for Trackmania it is a first guess.
-- **Direct oscillator effects:** OpenShaker's per-frame sine, square and triangle oscillator synthesis engine, used by default since version 1.1.0 for most effects in the Forza games, the Assetto Corsa games and BeamNG.drive. **Advanced...** has the switch to fall back to the 1.0 recording-fitted presets. Refer to [Effects overview](Effects-Overview.md#direct-oscillator-effects).
+- **Direct oscillator effects:** OpenShaker's per-frame sine, square and triangle oscillator synthesis engine, used by default since version 1.1.0 for most effects in the Forza games, the Assetto Corsa games and BeamNG.drive. **Advanced...** has the switch to fall back to the 1.0 recording-fitted presets ([Effects overview](Effects-Overview.md#direct-oscillator-effects)).
 - **Silenced:** an effect a preset ships at zero level. No strength setting makes it play.
 - **Hz (hertz):** vibrations per second. Shakers work best at about 20-90 Hz.
 - **dB, dBFS:** a loudness scale. 0 dBFS is the loudest a digital signal can be; -6 dB is about half the level.

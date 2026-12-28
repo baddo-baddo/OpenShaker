@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Getting started
 
-Which setting to change in each game, how OpenShaker receives the data, and how to share the game ports with other apps or play from an Xbox or another PC.
-
 ## At a glance
 
 | Game | In-game setting | How OpenShaker gets the data | Preset | How well it was tested |

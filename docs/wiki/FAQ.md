@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Help
 
-Short answers to the questions people ask most.
-
 **Why is "ABS pulse" ticked, but I never feel it?**
 Since version 1.1.0, it plays in Assetto Corsa EVO and Competizione via [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects). In the 1.0 fitted presets, no game triggers it: Forza does not send ABS data, Trackmania has no ABS, Assetto Corsa EVO's fitted preset silences ABS ([Assetto Corsa EVO](Assetto-Corsa-EVO.md#effects-in-assetto-corsa-evo)), and BeamNG's fitted preset has no ABS effect. Only Demo plays it, when a Forza preset is active.
 

@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Your hardware
 
-Which outputs and shakers work, choosing the output channel, running two shakers, and how OpenShaker finds your shaker again after a re-plug.
-
 ## Which outputs work
 
 - Any Windows sound output that feeds a shaker amplifier: line or headphone out, USB, optical or HDMI.
@@ -30,7 +28,7 @@ Under Advanced > Output channel:
 
 ## Frequency range
 
-shakers respond best between about 20 and 90 Hz, and most effects sit there. The engine hum and gear-shift kick follow the revs, so they go lower near idle, and the engine hum goes above 100 Hz at high revs in the Forza, ACE and BeamNG presets.
+Shakers respond best between about 20 and 90 Hz, and most effects sit there. The engine hum and gear-shift kick follow the revs, so they go lower near idle, and the engine hum goes above 100 Hz at high revs in the Forza, ACE and BeamNG presets.
 
 ## Running two shakers
 

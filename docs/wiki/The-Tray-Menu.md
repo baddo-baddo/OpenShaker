@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Using OpenShaker
 
-The tray icon's right-click menu, item by item, and the notifications OpenShaker shows while its window is hidden.
-
 ![The tray menu while Forza Horizon 5 is driving: Open OpenShaker, the status lines for the haptics, game, preset and output, then Haptics on, Restart haptics, Test tone, Start with Windows, Open settings folder, Send feedback / report a bug and Quit](../images/tray_menu.png)
 
 ## Icon and tooltip

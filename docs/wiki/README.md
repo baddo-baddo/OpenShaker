@@ -1,30 +1,22 @@
 # OpenShaker guide
 
-This guide covers **OpenShaker**, a free Windows app by baddo & Gemini. It reads live data from racing games
-and turns it into low-frequency vibration for a ButtKicker or another bass shaker. The app waits in the
-notification area (the tray) and plays whenever a supported game sends data.
+This guide covers **OpenShaker**, a free Windows app by baddo & Gemini that turns live racing-game telemetry into low-frequency audio for a ButtKicker or other bass shaker. OpenShaker runs in the notification area (system tray) and plays automatically whenever a supported game sends data.
 
-New here? Start with [Installing OpenShaker](Installing-OpenShaker.md) and read the pages in order; each one ends
-with a link to the next.
+Start with [Installing OpenShaker](Installing-OpenShaker.md) to read in order (each page links to the next at the bottom).
 
 ## 1. Getting started
 
-- **[Installing OpenShaker](Installing-OpenShaker.md):** download, the browser and SmartScreen warnings, the
-  one-screen installer, and the first run: amplifier down, the shaker picked by name, Test tone.
-- **[Setting up your games](Setting-Up-Your-Games.md):** the one setting each game needs, sharing the game ports
-  with other apps, and playing Forza from an Xbox or another PC.
-- **[Is it working?](Is-It-Working.md):** the status line, the tray icon's colours, how the preset follows the
-  game, what happens in pauses and menus, and the Demo.
+- **[Installing OpenShaker](Installing-OpenShaker.md):** download, SmartScreen prompt, single-screen installer and first-run amplifier check.
+- **[Setting up your games](Setting-Up-Your-Games.md):** per-game telemetry settings, port sharing with other apps, and Xbox or second-PC setup.
+- **[Is it working?](Is-It-Working.md):** status messages, tray icon states, automatic preset switching, pauses/menus and Demo mode.
 
 ## 2. Games
 
-- **[Forza Motorsport](Forza-Motorsport.md):** Data Out with the Car Dash format, and what each effect does in it.
-- **[Forza Horizon 5 and 6](Forza-Horizon-5-and-6.md):** one data format, two presets, and how OpenShaker tells
-  the two games apart.
-- **[Assetto Corsa EVO](Assetto-Corsa-EVO.md):** nothing to set up, plus the older Assetto Corsa games.
-- **[BeamNG.drive](BeamNG-Drive.md):** why both OutGauge and Motion Sim need ticking.
-- **[Trackmania](Trackmania.md):** the deep dive - the Openplanet Data Sender plugin, what each effect feels like,
-  tuning from your own drives, and the limits.
+- **[Forza Motorsport](Forza-Motorsport.md):** Data Out (**Car Dash** format) and per-effect behavior.
+- **[Forza Horizon 5 and 6](Forza-Horizon-5-and-6.md):** shared packet layout, separate presets and process detection.
+- **[Assetto Corsa EVO](Assetto-Corsa-EVO.md):** zero-setup shared memory, plus Competizione and original Assetto Corsa.
+- **[BeamNG.drive](BeamNG-Drive.md):** OutGauge and Motion Sim setup and per-effect behavior.
+- **[Trackmania](Trackmania.md):** Openplanet Data Sender setup, Trackmania-specific effects, drive-log tuning and known limits.
 
 ## 3. Effects
 
@@ -60,15 +52,11 @@ with a link to the next.
 
 ## 7. Behind the scenes
 
-- **[How it was built](../HOW_IT_WAS_BUILT.md):** every problem along the way, what was found, and the fix.
-- **[How it was tuned](../HOW_IT_WAS_TUNED.md):** how the effects were matched to HaptiConnect, "a detective story
-  told in spectrograms".
-- **[Development notes](../DEVELOPMENT.md)** and **[calibration tools](../CALIBRATION.md):** for working on the code.
-- **[Contributing](../../.github/CONTRIBUTING.md):** how to report, suggest and contribute.
+- **[How it was built](../HOW_IT_WAS_BUILT.md):** development timeline, technical issues and fixes.
+- **[How it was tuned](../HOW_IT_WAS_TUNED.md):** HaptiConnect loopback benchmarks, spectrograms and held-out lap scores.
+- **[Development notes](../DEVELOPMENT.md)** and **[calibration tools](../CALIBRATION.md):** architecture and fitting scripts.
+- **[Contributing](../../.github/CONTRIBUTING.md):** feel reports, bug reports and pull requests.
 
 ## Feedback
 
-Found a bug, have an idea, or want to report how OpenShaker feels on your hardware? Open the
-[feedback page](https://github.com/baddo-baddo/OpenShaker/issues/new/choose) and pick a form: **Bug report**,
-**Idea / feature request** or **Hardware / feel report**. Questions go in Discussions, linked from the same page.
-The tray menu's **Send feedback / report a bug** opens the same page; nothing is attached or sent automatically.
+Open the [feedback page](https://github.com/baddo-baddo/OpenShaker/issues/new/choose) to file a **Bug report**, **Idea / feature request** or **Hardware / feel report**, or visit Discussions for setup questions. Picking **Send feedback / report a bug** in the tray menu opens the same page without sending anything automatically.

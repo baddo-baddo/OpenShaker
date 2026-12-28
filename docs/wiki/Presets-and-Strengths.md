@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Using OpenShaker
 
-How each game gets its own preset, how strengths and switches are saved, and how to go back to the calibrated levels.
-
 ## One preset per game
 
 A **preset** contains your settings for one game: the strength of each effect and its on/off setting. The **Preset** list has nine entries:
@@ -18,9 +16,9 @@ A **preset** contains your settings for one game: the strength of each effect an
 - Trackmania
 - Other games (untuned)
 
-Forza Horizon 5 and 6 use the same calibration, but they have **different presets**. Thus, a change that you make for one game does not change the other game. This also applies to the three Assetto Corsa games, which use the Assetto Corsa EVO calibration.
+Forza Horizon 5 and 6 share one calibration profile while keeping **separate presets**, so strength edits in one game do not affect the other. The three Assetto Corsa games likewise share the Assetto Corsa EVO calibration while keeping separate presets.
 
-**Other games (untuned)** is for a game that has no preset. It uses the Forza Motorsport calibration, which we did not tune for other games. No game that OpenShaker reads at this time uses it.
+**Other games (untuned)** is a fallback preset (based on Forza Motorsport's profile) for sources without a dedicated preset. None of OpenShaker's current built-in sources use it.
 
 In the Forza games, the Assetto Corsa games and BeamNG.drive, most effects use [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects) by default. Their strengths and on/off boxes are part of the preset, as for all effects, though a small slider movement makes a larger change.
 

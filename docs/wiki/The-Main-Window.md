@@ -2,11 +2,9 @@
 
 [OpenShaker guide](README.md) › Using OpenShaker
 
-Every control in the OpenShaker window, from top to bottom.
-
 ![The OpenShaker window while Forza Horizon 5 is driving: Haptics on, the Forza Horizon 5 preset, the status line, live telemetry, the output level, Master and device, and the 14 effect rows](../images/window.png)
 
-The title of the window is **OpenShaker** and its version, for example **OpenShaker 1.1.0**. The window opens with the dimensions and the position that it had when you closed it. The sections that follow tell you about the window from top to bottom. The [keyboard shortcuts](#keyboard-shortcuts-undo-and-right-click-menus) are at the end of the page.
+The window title displays **OpenShaker** and its version (for example **OpenShaker 1.1.0**), and reopens at the size and screen position it had when last closed. [Keyboard shortcuts, undo and right-click menus](#keyboard-shortcuts-undo-and-right-click-menus) are listed at the bottom of this page.
 
 ## Update bar
 
@@ -102,7 +100,7 @@ Good to know:
   - For an effect played by [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects), the bar shows the intensity that the game data gives to the effect, independent of your strength setting (including one-shot effects). The engine bar reads full while the engine tone runs. When an effect stops, its bar decays to empty in approximately 0.2 seconds.
 - **Some effects can't be raised with the slider** in some games, because the preset ships them at zero (0 × any strength is still 0). See [Why some effects are silent](Effects-Overview.md#why-some-effects-are-silent).
 
-Below the rows, a hint shows: "Click a slider to jump there, or click a number to type one." Enter or a click in a different position applies the number that you typed. Esc cancels it.
+Below the rows, the window shows `"Click a slider to jump there, or click a number to type one."` Press `Enter` or click elsewhere to apply a typed percentage, or `Esc` to cancel.
 
 ## Buttons along the bottom
 
@@ -116,9 +114,7 @@ Below the rows, a hint shows: "Click a slider to jump there, or click a number t
 
 **Advanced...** opens [Advanced settings](Advanced-Settings.md).
 
-**Reset preset to calibrated** puts the preset on screen back to its calibrated levels and switches. Refer to
-[Going back to the calibrated levels](Presets-and-Strengths.md#going-back-to-the-calibrated-levels).
-Ctrl+Z undoes it.
+**Reset preset to calibrated** restores the on-screen preset to its calibrated strengths and switches ([Going back to the calibrated levels](Presets-and-Strengths.md#going-back-to-the-calibrated-levels)). `Ctrl+Z` undoes it.
 
 The **Open settings folder** item is only in the tray menu, not in the window.
 
@@ -144,7 +140,7 @@ Starting OpenShaker again just brings the running copy's window to the front. It
 
 ## Keyboard shortcuts, undo and right-click menus
 
-Since version 1.1.0. The shortcuts operate while the OpenShaker window has the keyboard focus.
+Available while the OpenShaker window has keyboard focus (since version 1.1.0):
 
 | Shortcut | Function |
 |---|---|

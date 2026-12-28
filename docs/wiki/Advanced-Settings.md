@@ -2,25 +2,23 @@
 
 [OpenShaker guide](README.md) › Using OpenShaker
 
-The Advanced dialog, the settings kept only in the settings file, where settings and logs live, and the command-line options.
-
 ## The Advanced dialog
 
-![The Advanced settings dialog with its default values. It shows the game ports, the Assetto Corsa poll rate and suspension scale, the Forza listen address and the output channel. Direct oscillator effects and Check for updates have a tick. Install updates automatically has no tick.](../images/advanced.png)
+![The Advanced settings dialog with its default values: game ports, Assetto Corsa poll rate and suspension scale, Forza listen address, output channel, Direct oscillator effects, Check for updates and Install updates automatically.](../images/advanced.png)
 
-**Advanced...** (Ctrl+,) opens a small dialog. Usually, it is not necessary to change these settings. **OK** (or Enter) saves them and restarts the haptics if they are on. **Cancel** (or Esc) discards them. If you type a value that is not a number, a "Not a number: ..." box shows and OpenShaker saves no settings.
+**Advanced...** (`Ctrl+,`) opens the settings dialog. **OK** (`Enter`) saves changes and restarts haptics if running; **Cancel** (`Esc`) discards them. Invalid numeric inputs show `"Not a number: ..."` without saving.
 
 | Setting | Default | What it does |
 |---|---|---|
 | Forza / Horizon Data Out port | 5555 | The UDP port Forza sends to. Must match the game's Data Out port. |
 | BeamNG OutGauge port | 4444 | The UDP port for BeamNG's OutGauge data. |
 | BeamNG Motion Sim port (0 = same as OutGauge) | 0 | With 0, one port receives both of BeamNG's protocols. Enter another number if you set Motion Sim to a different port in BeamNG. |
-| Assetto Corsa poll rate (Hz) | 200 | The number of times in one second that OpenShaker reads the game data. The minimum is 20. |
-| Assetto Corsa suspension travel scale (m) | 0.08 | The suspension movement, in metres, that is "full" travel in the Assetto Corsa games. A change to this value changes the strength of the road feel in these games. |
-| Trackmania Data Sender port | 28765 | The TCP port of the Openplanet Data Sender plugin. OpenShaker connects to it. |
-| Forza listen address (0.0.0.0 also takes an Xbox or another PC) | 127.0.0.1 | 127.0.0.1 accepts Forza only from this PC. 0.0.0.0 also accepts it from an Xbox or another PC on your network. See [Playing from an Xbox or another PC](Setting-Up-Your-Games.md#playing-from-an-xbox-or-another-pc). Leaving it empty means 127.0.0.1. |
-| Output channel | Left | Which channel(s) of the output carry the signal: Left, Right or Both. Any other layout set by hand in the settings file shows as "Custom" and is kept. See [Shakers, amplifiers and channels](Shakers-Amplifiers-and-Channels.md). |
-| Direct oscillator effects (untick for the fitted presets) | On | When ticked, the Forza games, the Assetto Corsa games and BeamNG.drive play direct oscillator effects. When unticked, each game plays its 1.0 fitted preset. Refer to [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects). |
+| Assetto Corsa poll rate (Hz) | 200 | Shared-memory read rate per second (minimum 20). |
+| Assetto Corsa suspension travel scale (m) | 0.08 | Suspension movement in metres counted as full travel in the Assetto Corsa games. Lower values increase road-feel strength. |
+| Trackmania Data Sender port | 28765 | TCP port of the Openplanet Data Sender plugin. |
+| Forza listen address (0.0.0.0 also takes an Xbox or another PC) | 127.0.0.1 | `127.0.0.1` accepts Forza only from this PC. `0.0.0.0` also accepts packets from an Xbox or another PC on your network ([Playing from an Xbox or another PC](Setting-Up-Your-Games.md#playing-from-an-xbox-or-another-pc)). Leaving it empty defaults to `127.0.0.1`. |
+| Output channel | Left | Output channel routing: Left, Right or Both (custom file layouts display as `"Custom"`). See [Shakers, amplifiers and channels](Shakers-Amplifiers-and-Channels.md). |
+| Direct oscillator effects (untick for the fitted presets) | On | When ticked, Forza, Assetto Corsa and BeamNG.drive play direct oscillator effects. Untick to use the 1.0 fitted presets ([Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects)). |
 | Check for updates (asks GitHub once a day) | On | Ticked, OpenShaker asks GitHub about 30 s after it starts and then once a day whether a newer version exists. Unticked, it never contacts the internet. See [Updating](Start-With-Windows-Updates-and-Uninstalling.md#updating). |
 | Install updates automatically (when no game is running) | Off | Ticked, a newer version is downloaded, checked and installed by itself once there is no supported game running on this PC and no game data for 5 minutes and the window is closed, and OpenShaker comes back in the tray. Needs **Check for updates** ticked. Setting it here also answers the update bar's question. See [Automatic updates](Start-With-Windows-Updates-and-Uninstalling.md#automatic-updates). |
 

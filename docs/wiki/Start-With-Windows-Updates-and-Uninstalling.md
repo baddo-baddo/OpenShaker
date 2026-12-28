@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Using OpenShaker
 
-How Start with Windows works, how updates install, what the uninstaller removes, and what OpenShaker tidies up after older versions.
-
 ## Start with Windows
 
 This is a single entry named **OpenShaker** in your Windows sign-in list (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). It starts `OpenShaker.exe --hidden`, straight into the tray. You can switch it on or off with the installer option, the window checkbox or the tray menu. All three change the same entry.

@@ -2,9 +2,7 @@
 
 [OpenShaker guide](README.md) › Effects
 
-What the 14 effects are, which ones play in which game and why, what the strength sliders do, and how the mix is kept safe.
-
-> **Calibrated presets.** The Forza, Assetto Corsa EVO and BeamNG presets were fitted to the output of HaptiConnect 2.7.0 (ButtKicker's own app) on a ButtKicker PRO. HaptiConnect has no Trackmania support to compare against, so every Trackmania value is a first guess, checked on real drives and by feel. See [How it was tuned](../HOW_IT_WAS_TUNED.md).
+> **Calibrated presets.** The Forza, Assetto Corsa EVO and BeamNG presets were fitted to the output of HaptiConnect 2.7.0 on a ButtKicker PRO. Trackmania has no HaptiConnect plugin, so Trackmania levels are initial estimates tested on real drives ([How it was tuned](../HOW_IT_WAS_TUNED.md)).
 
 ## Direct oscillator effects
 
@@ -19,10 +17,10 @@ In this table, **Direct** shows that the direct oscillator effect plays. **Prese
 | Wheel lock (braking) | Direct | Direct | Direct | Direct |
 | Wheel slip / slide | Direct | Direct | Direct | Preset |
 | ABS pulse | Preset | Direct | Preset | Preset |
-| Suspension bumps | Direct | Direct | Direct | Direct (Motion Sim is necessary) |
+| Suspension bumps | Direct | Direct | Direct | Direct (needs Motion Sim) |
 | Kerbs / rough road | Direct | Preset | Direct | Preset |
-| Collisions | Direct | Direct | Direct | Direct (Motion Sim is necessary) |
-| G-force rumble | Direct | Direct | Direct | Direct (Motion Sim is necessary) |
+| Collisions | Direct | Direct | Direct | Direct (needs Motion Sim) |
+| G-force rumble | Direct | Direct | Direct | Direct (needs Motion Sim) |
 | Shift indicator | Direct | Preset | Preset | Preset |
 | Grip limit warning, Surface feel, Landings, Turbo & reactor boost | Preset | Preset | Preset | Preset |
 
@@ -39,7 +37,7 @@ How direct oscillator effects behave:
 
 To use the 1.0 fitted presets for all games, untick **Advanced... > Direct oscillator effects** ([Advanced settings](Advanced-Settings.md#the-advanced-dialog)).
 
-**Lap comparison.** Scored against our held-out HaptiConnect lap recordings, direct oscillator synthesis improved spectral distance over the 1.0 fitted presets in every game (Forza Motorsport `2.18 -> 2.07`, Forza Horizon `3.16 -> 1.79`, Assetto Corsa EVO `2.27 -> 2.25`, BeamNG.drive `1.85 -> 1.45`). Individual dB figures on the game and effect pages refer to the 1.0 fitted presets.
+**Lap comparison.** Scored against our held-out HaptiConnect lap recordings, direct oscillator synthesis improved spectral distance over the 1.0 fitted presets in every game (Forza Motorsport `2.18 -> 2.07`, Forza Horizon `3.16 -> 1.79`, Assetto Corsa EVO `2.27 -> 2.25`, BeamNG.drive `1.85 -> 1.45`). Individual dB figures on the game and effect pages apply to the 1.0 fitted presets.
 
 ## At a glance
 
@@ -62,7 +60,7 @@ To use the 1.0 fitted presets for all games, untick **Advanced... > Direct oscil
 
 **Quick answers:**
 
-- **With the fitted presets, ABS pulse plays in no game.** It plays only in the Demo. [Direct oscillator effects](#direct-oscillator-effects) play it in Assetto Corsa EVO and Competizione. Refer to [ABS pulse](Grip-and-Braking.md#abs-pulse).
+- **With the fitted presets, ABS pulse plays only in Demo.** [Direct oscillator effects](#direct-oscillator-effects) play it live in Assetto Corsa EVO and Competizione. See [ABS pulse](Grip-and-Braking.md#abs-pulse).
 - **Kerbs only play in Forza Motorsport.** Forza Horizon never tells OpenShaker when you are on a kerb. See [Kerbs / rough road](Road-and-Suspension.md#kerbs--rough-road).
 - **Surface feel, Landings and Turbo & reactor boost only work in Trackmania.** No other game sends the data they need.
 - **BeamNG needs both OutGauge and Motion Sim ticked** in the game. Without Motion Sim you get no collisions, bumps, G-force or wheel lock.
@@ -106,7 +104,7 @@ This table is for the fitted presets. The [first table](#direct-oscillator-effec
 | **BeamNG with only OutGauge ticked** | Engine RPM and Gear shift play. **No** Collisions, G-force rumble, Suspension thumps or Wheel lock. |
 | **BeamNG with only Motion Sim ticked** | Collisions, G-force rumble and Suspension thumps play. **No** Engine RPM, Gear shift or Wheel lock. |
 | **Forza Horizon 4** (untested) | Its packets are read as Forza Horizon packets. OpenShaker does not look for the Horizon 4 program, so it plays through the current Horizon preset, or Forza Horizon 5. |
-| **Forza Horizon on an Xbox or another PC** | Set *Advanced... → Forza listen address* to `0.0.0.0` to receive it. OpenShaker tells FH5 from FH6 by the program running on this PC. With the game elsewhere, it keeps the current Horizon preset, or uses Forza Horizon 5. Both share one calibration, so only your own strengths differ. |
+| **Forza Horizon on an Xbox or another PC** | Set **Advanced... > Forza listen address** to `0.0.0.0` to receive it. OpenShaker tells FH5 from FH6 by the program running on this PC. With the game elsewhere, it keeps the current Horizon preset, or uses Forza Horizon 5. Both share one calibration, so only your own strengths differ. |
 | **Demo** | Plays through the active preset. Never plays Surface feel, Landings, Turbo & reactor boost or the Grip limit warning. ABS pulse is heard only with a Forza preset. The lock-up phase is silent with the Forza Motorsport, Assetto Corsa EVO and BeamNG presets, and the wheelspin phase is silent with Forza Motorsport. |
 
 ## Why some effects are silent
@@ -127,24 +125,24 @@ An effect can only react to what the game reports. This is the short version.
 | **Forza Motorsport** | Data Out (UDP), "Car Dash" format | rpm, g-forces, per-wheel suspension, slip and slide, rumble-strip flags, speed, pedals, gear | ABS (OpenShaker reads none from Forza). The "Sled" format also lacks gear and pedals. |
 | **Forza Horizon 5 / 6** | Data Out (UDP) | Same as Motorsport | ABS. The rumble-strip flag is never set. |
 | **Assetto Corsa EVO** | Shared memory, nothing to set up | rpm, g-forces, per-wheel suspension, slip and slide, pedals, gear, ABS and TC state, and the game's own kerb/slip/road/ABS vibration signals | Handbrake |
-| **Assetto Corsa Competizione** (no drive test) | Same, with older names | The same as Assetto Corsa EVO | Handbrake |
-| **Assetto Corsa** (no drive test) | Same, with an older and shorter layout | rpm, g-forces, suspension, wheel slip, wheel speeds, pedals, gear, the rev limit | Slip ratio and slide angle, ABS and TC signals, vibration signals |
+| **Assetto Corsa Competizione** *(untested)* | Shared memory (ACC page names) | Same as Assetto Corsa EVO | Handbrake |
+| **Assetto Corsa** *(untested)* | Shared memory (shorter AC layout) | rpm, g-forces, suspension, wheel slip, wheel speeds, pedals, gear, rev limit | Slip ratio and slide angle, ABS and TC signals, vibration signals |
 | **BeamNG.drive** | OutGauge + Motion Sim (UDP) | OutGauge: rpm, gear, pedals, wheel speed, handbrake and ABS lights. Motion Sim: g-forces, ground speed. | Suspension travel, slide angle, kerbs, surfaces. Slip is one figure for the whole car. |
 | **Trackmania** | Openplanet "Data Sender" plugin (TCP) | rpm, gear, pedals, speed, g-forces, damper travel, slide, spin, per-wheel surface, ground contact, water, roof contact, turbo, reactor | ABS, kerbs, handbrake, per-car rev range (the shipped preset has none, so 1,000-11,000 rpm is assumed) |
 
 ## What the strength slider does
 
-- This section is for the fitted presets. For direct oscillator effects, a small slider movement makes a larger change. Refer to [Direct oscillator effects](#direct-oscillator-effects).
-- It changes **loudness only**. It never changes when an effect triggers, its pitch or its timing.
-- Continuous effects follow the slider within about 10 ms. One-shot effects (kicks, hits, thumps) use the strength in force when they fire.
-- The slider moves in whole percent. Clicking the track jumps straight to that point.
-- Going above 100 % on a strong effect mostly makes the output limiter turn *everything else* down. It does not make peaks louder. See [How the effects are mixed](#how-the-effects-are-mixed-and-kept-safe).
+- This section describes the 1.0 fitted presets. For direct oscillator effects, small slider movements produce larger changes ([Direct oscillator effects](#direct-oscillator-effects)).
+- It changes **loudness only**, never trigger thresholds, pitch or timing.
+- Continuous effects follow the slider within ~10 ms. One-shot effects (kicks, hits, thumps) use the strength set when they fire.
+- Sliders snap to whole percent, and clicking anywhere on the track jumps to that point.
+- Raising a strong effect above 100 % causes the output limiter to duck the rest of the mix rather than increasing peak output ([How the effects are mixed](#how-the-effects-are-mixed-and-kept-safe)).
 
-The slider itself, the number box and the live bar are described on [The main window](The-Main-Window.md#effects); presets and saving on [Presets and strengths](Presets-and-Strengths.md).
+Slider controls, number boxes and live bars are covered on [The main window](The-Main-Window.md#effects), and preset persistence on [Presets and strengths](Presets-and-Strengths.md).
 
 ## How the effects are mixed and kept safe
 
-1. **Every effect is added into one signal.** OpenShaker plays the same signal on every output channel you choose; it never splits effects between channels. The default is the left channel only. You can change it under *Advanced... → Output channel*.
+1. **Every effect sums into one signal.** OpenShaker sends that signal to the selected output channel (**Left** by default, configurable under **Advanced... > Output channel**).
 2. **Master scales the whole mix.** Master runs from 0 to 100 % and is shared by all presets. It cannot go above 100 %, so for more punch raise individual strengths or your amplifier.
 3. **An output limiter catches the peaks.** It never clips the signal. Instead it looks 1.3 ms ahead and smoothly turns the *whole mix* down so peaks stay just under full scale (0.985, or -0.13 dBFS). It then comes back up steadily, at about 0.85 of full gain per second: about 0.6 s from a duck to half gain, 1.2 s from full silence.
 
@@ -160,25 +158,14 @@ The slider itself, the number box and the live bar are described on [The main wi
 - A garbled value from the game is zeroed, so it never reaches the shaker as a full-scale pop.
 - An effect that runs into an error mutes only itself.
 
-**Test tone** is a 5-second sweep from 25 to 70 Hz at 0.8 of full scale (about -2 dBFS), a little below the hardest hits. It is added after Master (so Master does not change it), but it still passes the limiter.
+**Test tone** is a 5-second sweep from 25 to 70 Hz at 0.8 of full scale (about -2 dBFS), just below peak hits. It bypasses Master while still passing through the output limiter.
 
-## How to read the effect pages
-
-Each section follows the same pattern:
-
-- **What you feel**
-- **How it works** in plain words, then **the details** for the curious
-- **Game data** it uses
-- **Default in each preset**
-- **Strength slider**
-- **Tips**
-
-"Level" in the preset tables is the preset's calibrated gain, the number your strength multiplies. It is not always how loud the effect plays, because many effects also multiply it by their own table or curve. For example, Forza Motorsport's road bed is 1.6 × a table that tops out at 0.22, and its shift light is 1.0 × 0.4. At the output, 1.0 is full scale.
+Note on preset tables across the next four pages: **"Level"** is the preset's base gain multiplied by your strength slider before any per-effect curve (for example, Forza Motorsport's road bed multiplies `1.6` by a velocity curve peaking at `0.22`). Output full scale is `1.0`.
 
 ## Compared with HaptiConnect
 
-- **All calibrated games:** levels come from one rig, a ButtKicker PRO with HaptiConnect 2.7.0 (its last version, June 2025) as the reference. End-to-end delay hasn't been measured.
-- Each game's page lists what is still different, measured: [Forza Motorsport](Forza-Motorsport.md#known-limits), [Forza Horizon 5 and 6](Forza-Horizon-5-and-6.md#known-limits), [Assetto Corsa EVO](Assetto-Corsa-EVO.md#known-limits), [BeamNG.drive](BeamNG-Drive.md#known-limits) and [Trackmania](Trackmania.md#limits-honestly). The full story is in [How it was tuned](../HOW_IT_WAS_TUNED.md).
+- **All calibrated games:** levels come from one ButtKicker PRO rig matched against HaptiConnect 2.7.0 (June 2025). Full transducer end-to-end latency has not been instrumented yet.
+- Per-game remaining differences: [Forza Motorsport](Forza-Motorsport.md#known-limits), [Forza Horizon 5 and 6](Forza-Horizon-5-and-6.md#known-limits), [Assetto Corsa EVO](Assetto-Corsa-EVO.md#known-limits), [BeamNG.drive](BeamNG-Drive.md#known-limits) and [Trackmania](Trackmania.md#known-limits). Full benchmarks are in [How it was tuned](../HOW_IT_WAS_TUNED.md).
 
 ## Where these facts come from
 

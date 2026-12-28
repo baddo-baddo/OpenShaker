@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Games
 
-Assetto Corsa EVO needs no setup; this page covers how OpenShaker reads it, what each effect does in it, the older Assetto Corsa games, and what is still different from HaptiConnect.
-
 > **Since version 1.1.0**, most effects in this game use [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects) by default. The effect details and known limits on this page describe the 1.0 fitted preset, which plays the remaining effects (and all effects when you untick **Advanced... > Direct oscillator effects**).
 
 ## Setup
@@ -18,8 +16,8 @@ Nothing to set in the game. Start OpenShaker, start a session, and drive.
 - If the game stops updating for 5 seconds (for example, when you quit), OpenShaker lets go and waits for it again.
 - The game must run on the same PC as OpenShaker.
 - Two settings under **Advanced...**:
-  - **Assetto Corsa poll rate (Hz):** the number of times in one second that OpenShaker reads the game data. The default is 200, and the minimum is 20.
-  - **Assetto Corsa suspension travel scale (m):** the suspension travel, in metres, that is "full" travel. The default is 0.08. A change to this value changes the strength of the suspension rumble.
+  - **Assetto Corsa poll rate (Hz):** shared-memory read rate per second (default `200`, minimum `20`).
+  - **Assetto Corsa suspension travel scale (m):** suspension travel in metres counted as full travel (default `0.08`). Lowering this increases suspension rumble strength.
 - Good to know: HaptiConnect 2.7.0 no longer gets live data from current Assetto Corsa EVO builds, because the game now publishes its data under new names. OpenShaker reads the new names.
 
 ## Effects in Assetto Corsa EVO
@@ -41,15 +39,13 @@ Nothing to set in the game. Start OpenShaker, start a session, and drive.
 
 ## Assetto Corsa and Assetto Corsa Competizione (untested)
 
-Assetto Corsa Competizione and Assetto Corsa publish their data as shared memory with different names, and OpenShaker also reads that data. Since version 1.1.0, OpenShaker identifies each of the three games. The sources line and the status show the name of the game. Each of these two games has **a preset**: "Assetto Corsa Competizione" and "Assetto Corsa". The two presets start from the Assetto Corsa EVO calibration. We did not drive these two games with OpenShaker.
+Assetto Corsa Competizione and original Assetto Corsa publish shared memory under the `Local\acpmf_*` page names. Since version 1.1.0, OpenShaker identifies all three games separately and provides dedicated **"Assetto Corsa Competizione"** and **"Assetto Corsa"** presets derived from the Assetto Corsa EVO calibration (both untested in-game):
 
-- **Assetto Corsa Competizione** publishes the same data as Assetto Corsa EVO. Thus, all the data on this page applies to it.
-- **Assetto Corsa** publishes less data:
-  - The game sends no slip-ratio, slide-angle, ABS, traction-control or vibration signals. Thus, in the fitted preset, **Wheel lock, Wheel slip and the Grip limit warning do not play**.
-  - OpenShaker reads the rev limit from the game. If the game does not send a rev limit, OpenShaker uses the highest rpm that it measured (minimum 6,000). Before version 1.1.0, it always used the highest rpm.
-  - Engine, gear shift, suspension, collisions and G-force rumble operate as in Assetto Corsa EVO.
-
-With [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects) on (the default), the two games play the effects listed on that page. In Assetto Corsa, these effects include Wheel lock and Wheel slip.
+- **Assetto Corsa Competizione** publishes the same telemetry layout as Assetto Corsa EVO and supports the same effects.
+- **Assetto Corsa** publishes a shorter physics page:
+  - It omits slip ratio, slide angle, ABS, traction control and vibration hints, so in the 1.0 fitted preset **Wheel lock, Wheel slip and Grip limit warning do not play** (with [Direct oscillator effects](Effects-Overview.md#direct-oscillator-effects) on, Wheel lock and Wheel slip do play, plus off-track dirt texture on Kerbs / rough road).
+  - OpenShaker reads `maxRpm` from `Local\acpmf_static` (falling back to the highest rpm seen, minimum 6,000).
+  - Engine, gear shift, suspension, collisions and G-force rumble work as in Assetto Corsa EVO.
 
 ## Known limits
 

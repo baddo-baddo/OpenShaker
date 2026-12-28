@@ -1,28 +1,21 @@
 # Contributing to OpenShaker
 
-Thanks for helping! OpenShaker is a small project maintained by one person and built with Gemini, an
-AI model made by Google. The most valuable contributions are often not code at all.
+OpenShaker is maintained by one person and built with Gemini, an AI model made by Google. Feel reports, bug reports and pull requests are welcome.
 
 ## Tell us how it feels
 
-OpenShaker was tuned on one rig. Reports from other shakers, amplifiers, mounts and games are how it
-gets better for everyone:
+OpenShaker was calibrated on one ButtKicker PRO rig. Reports from other shakers, amplifiers, mounts and games help expand hardware coverage:
 
-- **[Hardware / feel report](https://github.com/baddo-baddo/OpenShaker/issues/new?template=hardware_feel_report.yml)** -
-  what works, what feels too strong, too weak or missing ("works great" is useful too).
-- **[Bug report](https://github.com/baddo-baddo/OpenShaker/issues/new?template=bug_report.yml)** -
-  something doesn't work or behaves wrong.
-- **[Idea](https://github.com/baddo-baddo/OpenShaker/issues/new?template=feature_request.yml)** -
-  a new game, effect or improvement.
-- **[Discussions](https://github.com/baddo-baddo/OpenShaker/discussions)** - questions, setups and chat.
+- **[Hardware / feel report](https://github.com/baddo-baddo/OpenShaker/issues/new?template=hardware_feel_report.yml):** what works, and what feels too strong, too weak or missing.
+- **[Bug report](https://github.com/baddo-baddo/OpenShaker/issues/new?template=bug_report.yml):** broken behavior or errors.
+- **[Idea](https://github.com/baddo-baddo/OpenShaker/issues/new?template=feature_request.yml):** new games, effects or improvements.
+- **[Discussions](https://github.com/baddo-baddo/OpenShaker/discussions):** setup questions and discussion.
 
-The tray menu's **Send feedback / report a bug** opens the same page. Nothing is sent automatically.
-If you attach a log from `%APPDATA%\OpenShaker\logs`, read it first: file paths in it can contain your
-Windows user name.
+Picking **Send feedback / report a bug** in the tray menu opens the same GitHub page without sending anything automatically. Check logs from `%APPDATA%\OpenShaker\logs` before attaching them, as file paths can contain your Windows user name.
 
 ## Working on the code
 
-Run from source (Python 3.10 or newer; tested with 3.13):
+Run from source (Python 3.10+, tested with 3.13):
 
 ```powershell
 py -3 -m venv .venv
@@ -30,25 +23,19 @@ py -3 -m venv .venv
 .venv\Scripts\python openshaker\app.pyw
 ```
 
-Run the tests before you send a change:
+Run the test suite before opening a pull request:
 
 ```powershell
 .venv\Scripts\python -m unittest discover -s tests
 ```
 
-- **Tests fake the system.** A test must never touch the real registry, running processes, audio
-  devices, network ports or the user's files - use the fakes in `tests/fakes.py`.
-- **Match the code around you**: naming, comment style and the plain-language docs.
-- **Keep changes focused**: one fix or feature per pull request, with a test when behaviour changes.
-- **Docs count**: if a change affects what users see, update the README or the guide in `docs/wiki/`.
-- The installer is built with `installer\build.bat` (64-bit Python 3.13 and Inno Setup 6); see
-  [docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md) for how the code fits together and
-  [docs/CALIBRATION.md](../docs/CALIBRATION.md) for the tuning tools.
+- **Tests fake the system.** Tests must never touch the real Windows registry, running processes, audio endpoints, network ports or user files. Use the fakes in `tests/fakes.py`.
+- **Keep pull requests focused:** one fix or feature per PR, with a regression test when behavior changes.
+- **Update docs** in `README.md` or `docs/wiki/` whenever user-visible behavior changes.
+- Build the installer with `installer\build.bat` (64-bit Python 3.13 and Inno Setup 6). Architecture and calibration tools are documented in [docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md) and [docs/CALIBRATION.md](../docs/CALIBRATION.md).
 
-AI-assisted contributions are welcome - this project is one - as long as you have read, run and
-tested what you submit, and say so in the pull request.
+AI-assisted pull requests are welcome if you have read, run and tested every line you submit and note the AI tool used in the PR description.
 
 ## Licence
 
-By contributing you agree that your contribution is released under the project's
-[MIT License](../LICENSE).
+Contributions are released under the project's [MIT License](../LICENSE).

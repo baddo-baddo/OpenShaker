@@ -1,12 +1,6 @@
 # Calibration and tuning
 
-Everything here is optional. The app works out of the box with the profiles in `profiles/`; this
-page is for people who want to know where those numbers came from, tune a game from their own
-recordings, or repeat the HaptiConnect matching.
-
-These tools run from a source checkout (see the README's "For developers") and need extra
-packages on top of the app's. They write sessions to `sessions/` and learned profiles to
-`profiles/` inside the checkout:
+Optional developer tools for inspecting the shipped profiles in `profiles/`, tuning a game from logged drives, or reproducing the HaptiConnect profile fits from a source checkout:
 
 ```bash
 python -m pip install -r docs/requirements-dev.txt
@@ -23,11 +17,10 @@ Forza games and ACE, with RPMs at 0.51 on Horizon, and at 1 for BeamNG). Each `p
 - the rpm-to-frequency/amplitude table of the engine tone, acceleration and shift-indicator curves,
   the road-bed level curves, thresholds and one gain per effect;
 - for the one-shot effects (gear shift, collision, suspension bump) a **template generated in code**
-  from a few parameters - waveform shape, base frequency, duration, fades, decay, extra harmonics -
-  and for the kerb buzz five harmonic weights. Those parameters were measured on HaptiConnect's
-  output; no recorded audio ships (see below);
-- an `analysis` block with the measurements the first versions were built from. Several of those early
-  readings were later corrected by direct measurement on real laps; the current findings are in `meta`
+  from measured parameters (waveform shape, base frequency, duration, fades, decay, extra harmonics)
+  and for the kerb buzz five harmonic weights, with zero recorded audio shipped (see below).
+- an `analysis` block with the measurements the first versions were built from. Several early
+  readings were later corrected by direct measurement on real laps; current findings are in `meta`
   and on this page.
 
 The Trackmania profile has no HaptiConnect reference: its levels are first guesses on the same scale.

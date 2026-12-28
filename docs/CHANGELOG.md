@@ -5,154 +5,86 @@ All notable changes to OpenShaker are listed here. Versions follow [semantic ver
 ## [1.1.0] - 2026-12-27
 
 ### Added
-- **Direct oscillator effects, on by default** in the Forza games, the Assetto Corsa games and
-  BeamNG.drive.
-  - Synthesizes clean sine, square and triangle oscillator voices updated on every telemetry frame,
-    with a dB-linear strength law and four-corner mono summing, replacing the 1.0 curve-fitted
-    approximations. Refer to [Direct oscillator synthesis](../README.md#direct-oscillator-synthesis)
-    in the README.
-  - Scored against held-out lap recordings, direct oscillator synthesis improved spectral distance
-    over the 1.0 fitted presets across every game (Forza Motorsport `2.18 -> 2.07`, Forza Horizon
-    `3.16 -> 1.79`, Assetto Corsa EVO `2.27 -> 2.25`, BeamNG.drive `1.85 -> 1.45`), with ~23 ms
-    median live gear-shift latency.
+- **Direct oscillator effects (on by default)** in the Forza games, the Assetto Corsa games and BeamNG.drive.
+  - Synthesizes sine, square and triangle oscillator voices updated on every telemetry frame with a dB-linear strength law and four-corner mono summing, replacing the 1.0 curve-fitted approximations ([Direct oscillator synthesis](../README.md#direct-oscillator-synthesis)).
+  - Improved spectral distance over the 1.0 fitted presets across all four measured games on held-out lap recordings (Forza Motorsport `2.18 -> 2.07`, Forza Horizon `3.16 -> 1.79`, Assetto Corsa EVO `2.27 -> 2.25`, BeamNG.drive `1.85 -> 1.45`), with ~23 ms median gear-shift latency.
   - Effects played by the direct oscillator engine:
-    - Forza Motorsport, Forza Horizon 5 and 6: Engine RPM, Gear shift, Wheel lock, Wheel slip,
-      Suspension bumps, Kerbs / rough road, Collisions, G-force rumble and the Shift indicator.
-    - Assetto Corsa EVO and Competizione: Engine RPM, Gear shift, Wheel lock, Wheel slip, ABS pulse,
-      Suspension bumps, Collisions and G-force rumble.
-    - Assetto Corsa: Engine RPM, Gear shift, Wheel lock, Wheel slip, Suspension bumps, Kerbs / rough
-      road (off-track tyre dirt texture), Collisions and G-force rumble.
-    - BeamNG.drive: Engine RPM, Gear shift and Wheel lock. With Motion Sim on, also Suspension bumps,
-      Collisions and G-force rumble.
-  - The fitted presets play all remaining effects in these games, and all effects in Trackmania.
-  - **Advanced... > Direct oscillator effects**: Untick this box to use the 1.0 fitted presets for
-    all games.
-  - **For these effects, a small slider movement makes a large change.** 100 % is the calibrated
-    level, as before, and the slider scales the full dB range of the effect - move it in small steps.
-    The output limiter continues to keep the signal below full scale.
-  - OpenShaker schedules each telemetry frame 10 ms after arrival at its exact sample offset, rather
-    than sampling only the newest frame once per 10 ms audio block.
-- **OpenShaker identifies Assetto Corsa Competizione and Assetto Corsa as separate games.** Each
-  game has its own preset.
-  - Competizione sends the same data as Assetto Corsa EVO and gets the same effects.
-  - Assetto Corsa sends less data (no ABS pulse) and reads the car's rev limit from its static page.
-  - Neither game has had a live rig test yet; if you drive them,
-    [send your results](https://github.com/baddo-baddo/OpenShaker/issues/new/choose).
-- **A preset "Other games (untuned)"** for any source without a dedicated preset.
-- **Undo and redo** for strengths, on/off switches, Master and **Reset preset to calibrated**:
-  Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z.
-- **Keyboard shortcuts** for window actions (Ctrl+E Haptics on, Ctrl+T Test tone, Ctrl+, Advanced,
-  and more in the guide).
-- **Right-click menus:** on the name, number or bar of an effect (on/off, 100 %, undo, reset), on the
-  Master number (100 %) and on an empty part of the Telemetry frame (copy the readouts).
-- **The window remembers its dimensions and position.**
-- In the Advanced dialog, Enter is OK and Esc is Cancel.
+    - Forza Motorsport, Forza Horizon 5 and 6: Engine RPM, Gear shift, Wheel lock, Wheel slip, Suspension bumps, Kerbs / rough road, Collisions, G-force rumble and Shift indicator.
+    - Assetto Corsa EVO and Competizione: Engine RPM, Gear shift, Wheel lock, Wheel slip, ABS pulse, Suspension bumps, Collisions and G-force rumble.
+    - Assetto Corsa: Engine RPM, Gear shift, Wheel lock, Wheel slip, Suspension bumps, Kerbs / rough road (off-track tyre dirt texture), Collisions and G-force rumble.
+    - BeamNG.drive: Engine RPM, Gear shift and Wheel lock, plus Suspension bumps, Collisions and G-force rumble when Motion Sim is enabled.
+  - The 1.0 fitted presets play all remaining effects in these games, and all effects in Trackmania. Untick **Advanced... > Direct oscillator effects** to use the 1.0 fitted presets for everything.
+  - Because direct oscillator sliders scale the full dB range (`100 %` = calibrated level), adjust them in small steps. The output limiter still caps peaks below full scale.
+  - Telemetry frames are scheduled 10 ms after arrival at their exact sample offset instead of sampling once per 10 ms audio block.
+- **Dedicated presets for Assetto Corsa Competizione and Assetto Corsa** (both untested in-game; [send feel reports](https://github.com/baddo-baddo/OpenShaker/issues/new/choose)).
+  - Competizione shares Assetto Corsa EVO's telemetry layout and full effect set.
+  - Original Assetto Corsa reads the car's rev limit from its static shared-memory page and omits ABS pulse.
+- **"Other games (untuned)" preset** for sources without a dedicated preset.
+- **Undo and redo** (`Ctrl+Z`, `Ctrl+Y`, `Ctrl+Shift+Z`) for strengths, on/off switches, Master and **Reset preset to calibrated**.
+- **Keyboard shortcuts** (`Ctrl+E` Haptics on, `Ctrl+T` Test tone, `Ctrl+,` Advanced, plus window/preset shortcuts).
+- **Right-click menus** on effect rows (on/off, 100 %, undo, reset), on the Master percentage (100 %), and in the Telemetry box (copy readouts).
+- **Saved window size and position** across restarts, plus `Enter` / `Esc` bindings in the Advanced dialog.
 
 ### Changed
-- **Shorter, consistent labels in the window and tray:**
-  - The tray shows the preset's display name (for example `Preset: Forza Horizon 5`) instead of the
-    profile folder name.
-  - The window shows the output level in `dBFS`, matching the tray.
-  - The source line for the three Assetto Corsa games reads `Assetto Corsa (shared memory)`.
-  - In the Advanced dialog, two labels read `Assetto Corsa` instead of `ACE`.
-- **Proportional output-limiter release:** after a signal far above full scale, the output limiter
-  recovers at a steady output rate (~0.85/s) instead of snapping back in a few milliseconds.
-- **OpenShaker reserves ~480 MB less memory** (~30 MB vs ~510 MB on a 16-thread CPU) by limiting
-  NumPy's OpenBLAS pool to one thread in the app; audio output is byte-identical.
-- For developers: calibration tools can pack BeamNG telemetry in the sensor sign/gravity convention
-  (`outgauge_mod`), and profile-fitting tools always measure the fitted presets (`exact=False`).
+- **Window and tray labels:**
+  - Tray shows the preset's display name (`Preset: Forza Horizon 5`) instead of the profile folder name.
+  - Window shows output level in `dBFS`, matching the tray.
+  - Assetto Corsa source status and Advanced labels read `Assetto Corsa` instead of `ACE`.
+- **Proportional output-limiter release:** after peaks far above full scale, limiter gain recovers proportionally (~0.85/s of output level) instead of snapping back in milliseconds.
+- **~480 MB lower memory footprint** (~30 MB vs ~510 MB on a 16-thread CPU) by capping NumPy's OpenBLAS thread pool to 1 thread in the GUI app, with byte-identical audio output.
+- Calibration tools support BeamNG's `outgauge_mod` sign/gravity convention, and profile-fitting tools pin `exact=False`.
 
 ## [1.0.3] - 2026-09-28
 
 ### Fixed
-- **A failed automatic update is not tried again and again.**
-  - If the installer brought the old version back, or the download or install failed, that version is no
-    longer installed automatically, not even after a restart. The bar says so, and **Update now** still
-    works. A newer version is tried automatically again.
-  - A network problem only postpones the automatic update by 10 minutes.
-- **Switching automatic updates or the update check off during an automatic download** now stops it
-  before anything is installed.
-- **Automatic updates wait while OpenShaker's window is open** (or a test tone plays), so they never close
-  it under you.
-- They also wait when OpenShaker runs with `--no-start` or without its tray icon.
-- **After "No" to the Update now question**, an automatic update keeps waiting for a quiet moment
-  instead of until the next day.
-- **The start after an automatic update shows no "device not found" notification.**
+- **Failed automatic updates no longer retry in a loop.** A version whose download or installer run fails is skipped for automatic install (even across restarts) while leaving **Update now** available. Transient network errors retry after 10 minutes.
+- **Turning off automatic updates or update checks mid-download** aborts before installation.
+- **Automatic updates wait while the window is open**, while a test tone plays, or when running with `--no-start` or `--no-tray`.
+- **Declining "Update now"** re-arms automatic update waiting instead of deferring for 24 hours.
+- **Suppressed false "device not found" tray toast** on the relaunch immediately after an automatic update.
 
 ### Changed
-- When a game starts (or you open the window) during an automatic update's download, the checked
-  download is kept and installed at the next quiet moment, instead of being downloaded again.
-- A wider or taller window now spreads the telemetry readouts, sliders and level bars instead of leaving
-  empty space. The default size is unchanged.
-- The privacy notes and the guide describe the update check more exactly: at every start, then daily.
+- Verified automatic-update downloads are cached if a game starts or the window opens mid-download, and installed at the next idle window without re-downloading.
+- Resizing the window stretches telemetry readouts, sliders and level meters instead of leaving blank margin.
+- Clarified update-check timing in docs (30 seconds after startup, then daily).
 
 ## [1.0.2] - 2026-09-28
 
 ### Added
-- **Automatic updates, off by default.** Nothing installs by itself unless you say so.
-  - The first time an update is found, the update bar also asks once: "Install updates automatically
-    when no game is running?" **Yes** switches them on and **No** leaves them off. **Update now** or
-    **Skip this version** count as an answer too.
-  - Change it any time under **Advanced... > Install updates automatically**.
-  - When they are on, OpenShaker waits until there is no supported game running on this PC and no game data for 5 minutes. It then
-    downloads, checks and installs the update exactly as **Update now** does, and comes back in the
-    tray; the window says it updated itself.
-  - A skipped version is never installed automatically, and a failed automatic update falls back to the
-    bar ([how updating works](wiki/Start-With-Windows-Updates-and-Uninstalling.md#automatic-updates)).
+- **Opt-in automatic updates (off by default).**
+  - On the first detected update, a bar line asks once: *"Install updates automatically when no game is running?"* (**Yes** / **No**, or answered implicitly by **Update now** / **Skip this version**). Configurable anytime under **Advanced... > Install updates automatically**.
+  - When enabled, OpenShaker waits until no supported game process is running, no telemetry has arrived for 5 minutes, and the window is closed, then verifies and installs the update silently and restarts into the tray ([automatic updates guide](wiki/Start-With-Windows-Updates-and-Uninstalling.md#automatic-updates)).
 
 ### Changed
-- The installer's only button now reads **Install** instead of **Next**.
-- **Update now** checks the installer against the SHA-256 that GitHub itself publishes for each release
-  file, instead of a separate `.sha256` file. If GitHub lists none, nothing is downloaded and the bar
-  points to the release page. From 1.0.0 or 1.0.1, install 1.0.2 once by hand: their updaters don't
-  offer it.
+- Installer action button reads **Install** instead of **Next**.
+- **Update now** verifies the installer against GitHub's release asset `digest` (`sha256:...`) instead of fetching a separate `.sha256` file. Versions 1.0.0 and 1.0.1 require a one-time manual update to 1.0.2+.
 
 ## [1.0.1] - 2026-09-28
 
 ### Added
-- **Update check with one-click update.** Once a day OpenShaker asks GitHub whether a newer version
-  exists. There are no pop-ups: the tray icon gets a small "!", the tray menu an **Update to X.Y.Z**
-  item and the window a bar with **Update now**, **What's new** and **Skip this version**.
-  - **Update now** downloads the installer from the GitHub release, checks its size and SHA-256,
-    installs it and starts OpenShaker again, without an administrator prompt.
-  - Nothing is downloaded before you click it.
-  - Switch the check off under **Advanced... > Check for updates**
-    ([how updating works](wiki/Start-With-Windows-Updates-and-Uninstalling.md#updating)).
+- **Daily GitHub update check and one-click update.** Marks the tray icon with a red `!`, adds **Update to X.Y.Z** to the tray menu, and shows a non-intrusive bar in the window (**Update now**, **What's new**, **Skip this version**). Can be disabled under **Advanced... > Check for updates** ([updating guide](wiki/Start-With-Windows-Updates-and-Uninstalling.md#updating)).
 
 ### Changed
-- The window no longer opens about 1,480 px wide: the status and game-source lines wrap at the window's
-  width, and the sources are listed one per line.
-- The installer includes Python's `ssl` module (OpenSSL) for the update check's HTTPS request.
-- Run over an installed copy, the installer's two boxes start from what you have now (Start with
-  Windows, desktop shortcut), and unticking one removes it. If the installer is cancelled or stops after
-  closing OpenShaker, it starts OpenShaker again.
+- Wrapped long status and listener lines to the window width instead of opening ~1,480 px wide.
+- Bundled Python's `ssl` module for HTTPS update checks.
+- Installer checkboxes reflect existing Start with Windows and desktop-shortcut state when upgrading, and restart OpenShaker if an upgrade is cancelled after closing the app.
 
 ## [1.0.0] - 2026-09-28
 
-The first public release.
+Initial public release.
 
 ### Games
-- **Forza Motorsport, Forza Horizon 5 and Forza Horizon 6** through the games' own Data Out telemetry
-  (Horizon 5 and 6 are told apart by the running game).
-- **Assetto Corsa EVO** through its shared memory - nothing to set up.
-- **BeamNG.drive** through its built-in OutGauge and Motion Sim outputs - no mod.
-- **Trackmania** through Openplanet's Data Sender plugin, with Trackmania-only effects: surface feel,
-  landings, turbo and reactor boost, and a grip-limit warning.
+- **Forza Motorsport, Forza Horizon 5 and Forza Horizon 6** via built-in UDP Data Out (Horizon 5 and 6 distinguished by running process).
+- **Assetto Corsa EVO** via shared memory (zero in-game setup).
+- **BeamNG.drive** via built-in OutGauge and Motion Sim UDP telemetry (no game mod).
+- **Trackmania** via Openplanet's Data Sender plugin, including surface feel, landings, turbo/reactor boost and loose-surface grip warning.
 
 ### Feel
-- Engine, gear shifts, shift light, wheel lock and slip, ABS, road rumble, kerbs, crashes and
-  acceleration, tuned to match HaptiConnect 2.7.0's output on recorded laps
-  ([how it was tuned](HOW_IT_WAS_TUNED.md)). The short hits are generated from measured numbers;
-  no recorded audio is included.
-- One preset per game with a strength slider for every effect; the preset follows the game you drive.
-- An output limiter, left-channel output by default (Right or Both selectable) and a quieter Demo mode.
+- Synthesized engine, gear shift, shift indicator, wheel lock/slip, ABS, suspension bumps, kerbs, collisions and g-force rumble fitted against HaptiConnect 2.7.0 recordings ([HOW_IT_WAS_TUNED.md](HOW_IT_WAS_TUNED.md)), with zero recorded audio clips shipped.
+- Per-game presets with automatic game switching, per-effect 0-200 % strength sliders, look-ahead peak limiter, selectable output channel (**Left**, **Right**, **Both**) and Demo mode.
 
 ### App
-- Lives in the tray, starts with Windows if you like, and recovers by itself when the shaker is
-  unplugged and plugged back in.
-- Plays to the shaker you pick by name, so an unplugged shaker never falls back to your speakers.
-- One-screen installer without administrator rights; clean uninstall.
-- **Send feedback / report a bug** in the tray menu, and issue forms for bugs, feel reports and ideas.
+- System-tray app with optional Start with Windows, named-device binding (never falls back to speakers), automatic USB unplug/replug recovery, per-user single-screen installer, and GitHub issue templates.
 
 [1.1.0]: https://github.com/baddo-baddo/OpenShaker/releases/tag/v1.1.0
 [1.0.3]: https://github.com/baddo-baddo/OpenShaker/releases/tag/v1.0.3

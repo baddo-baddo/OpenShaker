@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Your hardware
 
-How to set the level safely, how loud each game plays, and what protects your shaker and amplifier.
-
 ## Setting the level
 
 - **Turn the amplifier down before the first run.** Pick your shaker under **Device**, press **Test tone**, and raise the amp until the sweep feels firm but never clatters.

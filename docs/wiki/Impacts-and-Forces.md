@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Effects
 
-The effects for hits and forces: Collisions, G-force rumble, Landings and Turbo & reactor boost.
-
 ## Collisions
 
 **What you feel:** a hard hit when you crash or make heavy contact.

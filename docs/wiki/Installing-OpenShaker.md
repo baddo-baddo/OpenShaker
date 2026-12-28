@@ -2,8 +2,6 @@
 
 [OpenShaker guide](README.md) › Getting started
 
-How to download and install OpenShaker, what the installer does, and the first things to do once it runs.
-
 ## Download and install
 
 1. Download **OpenShaker-Setup-&lt;version&gt;.exe** from the [latest release](https://github.com/baddo-baddo/OpenShaker/releases/latest). If your browser says the file isn't commonly downloaded, choose **Keep** (in Edge: **...** > **Keep** > **Show more** > **Keep anyway**).
